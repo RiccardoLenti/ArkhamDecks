@@ -90,12 +90,10 @@ class SearchFilters extends ChangeNotifier {
     if (_searchText.isNotEmpty) {
       final pattern = '%${_searchText.toLowerCase()}%';
       whereConditions.add(
-        _includeText
-            ? '(LOWER(name) LIKE ? OR LOWER(subname) LIKE ? '
-                'OR code IN (SELECT code FROM cards WHERE LOWER(text) LIKE ?))'
-            : '(LOWER(name) LIKE ? OR LOWER(subname) LIKE ?)',
+        'code IN (SELECT code FROM cards WHERE search_name LIKE ?'
+        '${_includeText ? ' OR LOWER(text) LIKE ?' : ''})',
       );
-      whereArgs.addAll([pattern, pattern, if (_includeText) pattern]);
+      whereArgs.addAll([pattern, if (_includeText) pattern]);
     }
 
     for (final filter in filters) {

@@ -44,7 +44,8 @@ CREATE TABLE cards (
     exceptional BOOLEAN,
     permanent BOOLEAN,
     alternate_of TEXT,
-    victory INTEGER
+    victory INTEGER,
+    search_name TEXT
 );
 
 --TODO: add references for pack_code?

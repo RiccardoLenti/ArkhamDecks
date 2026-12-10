@@ -1,4 +1,4 @@
-import sqlite3, json, os, glob, re, time
+import sqlite3, json, os, glob, re, time, unicodedata
 
 def card_uses(text):
     match = re.search(r"Uses \(([^)]*)\)", text or "")
@@ -10,6 +10,13 @@ def card_uses(text):
         return None
 
     return "charges" if words[0] == "charge" else words[0]
+
+
+def search_name(card):
+    name = " ".join(filter(None, [card.get("name"), card.get("subname")])).lower()
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+
+    return name if plain == name else f"{name} {plain}"
 
 
 def deck_requirements_string(requirements):
@@ -76,9 +83,9 @@ for path in glob.glob(os.path.join(JSON_DIR, "cards", "**/*.json"), recursive=Tr
                     xp, slot, bonded_to, hidden, skill_intellect, skill_combat,
                     skill_agility, skill_willpower, skill_wild, deck_requirements, deck_options,
                     back_text, back_flavor, restrictions, is_unique, customization_text, deck_limit,
-                    exceptional, permanent, alternate_of, victory
+                    exceptional, permanent, alternate_of, victory, search_name
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 card.get("code"),
                 card.get("name"),
@@ -121,6 +128,7 @@ for path in glob.glob(os.path.join(JSON_DIR, "cards", "**/*.json"), recursive=Tr
                 1 if card.get("permanent") else 0,
                 card.get("alternate_of"),
                 card.get("victory"),
+                search_name(card),
             ))
 
             cur.execute("""

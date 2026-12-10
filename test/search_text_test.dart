@@ -55,4 +55,13 @@ void main() {
 
     expect(codes, containsAll(['01026', '08087', '08089']));
   });
+
+  test('names match with or without diacritics', () async {
+    expect(await search('kohaku', includeText: false), contains('10012'));
+    expect(await search('Kōhaku', includeText: false), contains('10012'));
+    expect(
+      await search('the folklorist', includeText: false),
+      contains('10012'),
+    );
+  });
 }
