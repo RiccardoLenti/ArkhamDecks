@@ -27,6 +27,12 @@ const _randomBasicWeakness = '01000';
 // hardcoded
 const _ascetic = '11095';
 
+// hardcoded
+const _underworldSupport = '08046';
+
+// hardcoded
+const _preciousMementos = {'08114', '08115'};
+
 class Deck extends ChangeNotifier {
   static const currentPool = 'current';
 
@@ -626,10 +632,30 @@ class Deck extends ChangeNotifier {
     );
   }
 
-  bool get _hasTooManyCopies => [
-    ..._main.values,
-    ..._side.values,
-  ].any((deckCard) => deckCard.count > deckCard.card.deckLimit);
+  // TODO: Eldritch Brand caps its branded spell at 1, but nothing records which spell
+  bool get _hasTooManyCopies {
+    final underworld = (_main[_underworldSupport]?.count ?? 0) > 0;
+    final byTitle = <String, (int, int)>{};
+
+    for (final deckCard in _main.values) {
+      final card = deckCard.card;
+      final title =
+          card.level == null
+              ? card.code
+              : _preciousMementos.contains(card.code)
+              ? '${card.name} (${card.subname})'
+              : card.name;
+      final limit = underworld && !_isExtra(card) ? 1 : card.deckLimit;
+      final (count, lowest) = byTitle[title] ?? (0, limit);
+
+      byTitle[title] = (count + deckCard.count, min(lowest, limit));
+    }
+
+    return byTitle.values.any((entry) => entry.$1 > entry.$2) ||
+        _side.values.any(
+          (deckCard) => deckCard.count > deckCard.card.deckLimit,
+        );
+  }
 
   DeckError? get _limitError {
     final limits = _limitFilter.limits;

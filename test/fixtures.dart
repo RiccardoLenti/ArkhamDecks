@@ -58,6 +58,8 @@ const ancestralAtLeastError = 'Your deck must include at least 10 skills';
 
 SimplifiedCard testCard({
   required String code,
+  String? name,
+  String? subname,
   String faction = 'rogue',
   String? faction2,
   int? level = 0,
@@ -72,7 +74,8 @@ SimplifiedCard testCard({
   int? tabooDeckLimit,
 }) => SimplifiedCard.fromMap({
   'code': code,
-  'name': code,
+  'name': name ?? code,
+  'subname': subname,
   'faction_code': faction,
   'faction2_code': faction2,
   'type_code': type,
