@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
+import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/investigator_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -81,6 +82,56 @@ void main() {
       )..setExtraOptions([onYourOwnOptions]);
 
       expect(filter.allows(await card('01018')), false);
+    });
+  });
+
+  group('Subject 5U-21', () {
+    late InvestigatorFilter subject;
+    late Set<String> pool;
+
+    setUpAll(() async {
+      final investigator = await card('89001');
+      subject = InvestigatorFilter(
+        investigator.deckOptions,
+        investigator: investigator,
+        requiredCodes:
+            Deck.requiredCards(
+              investigator.deckRequirements!,
+            ).expand((codes) => codes).toList(),
+      );
+      final clause = subject.whereClause;
+      pool =
+          (await db.rawQuery(
+            'SELECT code FROM card_simplified WHERE ${clause.sql}',
+            [...clause.args],
+          )).map((row) => row['code'] as String).toSet();
+    });
+
+    for (final (code, allowed) in [
+      ('01020', true),
+      ('01028', false),
+      ('02194', true),
+      ('02158', false),
+      ('08125', false),
+      ('89002', true),
+    ]) {
+      test('$code is ${allowed ? 'allowed' : 'banned'}', () async {
+        expect(subject.allows(await card(code)), allowed);
+        expect(pool.contains(code), allowed);
+      });
+    }
+
+    test('starts with two random basic weaknesses', () async {
+      DatabaseHelper.database = db;
+      await Deck.initInDb('Subject', await card('89001'), const {});
+      final placeholder =
+          (await db.query(
+            'deck_cards',
+            where:
+                "card_code = '01000' AND deck_id = (SELECT MAX(id) FROM decks)",
+          )).single;
+
+      expect(placeholder['count'], 2);
     });
   });
 

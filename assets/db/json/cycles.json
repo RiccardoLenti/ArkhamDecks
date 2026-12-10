@@ -90,6 +90,12 @@
         "size": 20
     },
     {
+        "code": "side_stories",
+        "name": "Side Stories",
+        "position": 70,
+        "size": 20
+    },
+    {
         "code": "promotional",
         "name": "Promotional",
         "position": 80,

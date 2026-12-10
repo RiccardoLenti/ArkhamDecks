@@ -8,6 +8,7 @@ SOURCE = 'https://raw.githubusercontent.com/Kamalisk/arkhamdb-json-data/master/'
 PACKS = {
     'core_ch2': ['core_2026'],
     'investigator_decks_ch2': ['tom', 'car', 'and', 'mar', 'mig'],
+    'side_stories': ['blbe'],
 }
 
 
@@ -44,4 +45,4 @@ current = {cycle['code'] for cycle in cycles}
 cycles += [cycle for cycle in fetch('cycles.json') if cycle['code'] in PACKS.keys() - current]
 dump(sorted(cycles, key=lambda cycle: cycle['position']), cycles_path)
 
-print(f'Imported {len(wanted)} chapter 2 packs')
+print(f'Imported {len(wanted)} packs')

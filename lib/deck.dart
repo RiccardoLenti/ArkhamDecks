@@ -200,6 +200,8 @@ class Deck extends ChangeNotifier {
 
   late final int _requiredSize = requiredSize(deckRequirements);
 
+  late final int _randomWeaknesses = randomWeaknesses(deckRequirements);
+
   late final bool _hasSizeChoice = choices.any(
     (choice) => choice.kind == ChoiceKind.deckSize,
   );
@@ -230,6 +232,9 @@ class Deck extends ChangeNotifier {
           .map((part) => int.parse(part.substring(5)))
           .firstOrNull ??
       0;
+
+  static int randomWeaknesses(String deckRequirements) =>
+      'random:subtype:basicweakness'.allMatches(deckRequirements).length;
 
   static Iterable<List<String>> requiredCards(String deckRequirements) =>
       deckRequirements
@@ -297,7 +302,7 @@ class Deck extends ChangeNotifier {
       [...taboo.args, ...codes],
     );
     final cards = {
-      _randomBasicWeakness: 1,
+      _randomBasicWeakness: max(1, randomWeaknesses(deckRequirements)),
       for (final row in limits) row['code'] as String: row['deck_limit'] as int,
       for (final code in _startingCards[investigator.code] ?? const []) code: 1,
     };
@@ -687,12 +692,12 @@ class Deck extends ChangeNotifier {
 
   bool get _hasRequiredCards =>
       requiredCards(deckRequirements).every(_hasEveryCopyOf) &&
-      (!deckRequirements.contains('random:subtype:basicweakness') ||
-          _main.values.any(
-            (deckCard) =>
-                deckCard.count > 0 &&
-                deckCard.card.subtype == Subtype.basicWeakness,
-          ));
+      _main.values
+              .where(
+                (deckCard) => deckCard.card.subtype == Subtype.basicWeakness,
+              )
+              .fold(0, (acc, deckCard) => acc + deckCard.count) >=
+          _randomWeaknesses;
 
   // TODO: recheck deck_limit is the required count once more cards are supported
   bool _hasEveryCopyOf(List<String> codes) {

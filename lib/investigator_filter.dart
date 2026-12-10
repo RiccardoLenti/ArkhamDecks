@@ -25,6 +25,8 @@ class InvestigatorFilter extends BaseFilter {
        _constraints = {
          'faction': FactionConstraint(),
          'level': LevelConstraint(),
+         'base_level': LevelConstraint(),
+         'permanent': PermanentConstraint(),
          'trait': TraitConstraint(),
          'type': TypeConstraint(),
          'tag': TagConstraint(),
@@ -504,6 +506,18 @@ class UsesConstraint implements OptionConstraint {
   @override
   bool satisfiedBy(dynamic value, SimplifiedCard card) =>
       (value as List).cast<String>().contains(card.uses);
+}
+
+class PermanentConstraint implements OptionConstraint {
+  @override
+  (String, List<String>) buildQuery(dynamic value) => (
+    '(permanent = ?)',
+    [value == true ? '1' : '0'],
+  );
+
+  @override
+  bool satisfiedBy(dynamic value, SimplifiedCard card) =>
+      card.permanent == (value == true);
 }
 
 class SlotConstraint implements OptionConstraint {
