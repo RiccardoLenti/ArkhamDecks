@@ -16,12 +16,14 @@ class DeckSummary {
   final int cardsCount;
   final int nonExtraCardsCount;
   final int xpCount;
+  final int xpAvailable;
 
   const DeckSummary({
     required this.deck,
     required this.cardsCount,
     required this.nonExtraCardsCount,
     required this.xpCount,
+    required this.xpAvailable,
   });
 
   factory DeckSummary.fromMap(Map<String, dynamic> map) => DeckSummary(
@@ -29,6 +31,7 @@ class DeckSummary {
     cardsCount: map['cards_count'],
     nonExtraCardsCount: map['non_extra_count'],
     xpCount: map['xp_count'],
+    xpAvailable: map['xp_available'],
   );
 }
 
@@ -163,7 +166,10 @@ class _DecksScreenState extends State<DecksScreen> {
 
     final rows = await db.rawQuery(
       '''SELECT decks.id, decks.name AS deck_name,
-      decks.selections AS selections,
+      decks.selections AS selections, decks.previous_deck, decks.xp AS deck_xp,
+      decks.xp_adjustment,
+      IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
+        - IFNULL(decks.xp_spent, 0) AS xp_available,
       investigator.*,
       ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},
       $requirements AS investigator_deck_requirements,
@@ -181,6 +187,7 @@ class _DecksScreenState extends State<DecksScreen> {
       LEFT JOIN deck_cards ON deck_cards.deck_id = decks.id AND deck_cards.side_deck = 0
       LEFT JOIN card_simplified AS cards ON cards.code = deck_cards.card_code
       ${taboo.join('cards', as: 'card_taboo')}
+      WHERE decks.next_deck IS NULL
       GROUP BY decks.id
       ORDER BY decks.id DESC''',
       [...taboo.args, ...taboo.args],
@@ -312,7 +319,7 @@ class _DeckTile extends StatelessWidget {
         Text('${summary.xpCount} XP', style: style),
         const SizedBox(width: 7.0),
         IconManager().getIcon('upgrade', color: color, size: 18),
-        Text('0 XP', style: style),
+        Text('${summary.xpAvailable} XP', style: style),
         const SizedBox(width: 7.0),
         IconManager().getIcon('card-outline-bold', color: color, size: 18),
         Text(

@@ -3,7 +3,6 @@ import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/card_list_widget.dart';
 import 'package:arkham_decks/cards_screen.dart';
-import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/deck_choices.dart';
 import 'package:arkham_decks/factions.dart';
@@ -158,7 +157,10 @@ class _DeckScreenState extends State<DeckScreen> {
                               'upgrade',
                               color: Theme.of(context).colorScheme.onSurface,
                             ),
-                            const Text('0 XP'),
+                            GestureDetector(
+                              onTap: () => _showXpDialog(context, deck),
+                              child: Text('${deck.xpAvailable} XP'),
+                            ),
                             SizedBox(width: 16.0),
                             IconManager().getIcon(
                               'card-outline-bold',
@@ -376,7 +378,78 @@ class _DeckScreenState extends State<DeckScreen> {
     );
   }
 
-  void _showUpgradeDialog(BuildContext context, Deck deck) {}
+  Future<void> _showUpgradeDialog(BuildContext context, Deck deck) async {
+    final earned = await _askNumber(context, 'Upgrade Deck', 'XP earned');
+    if (earned == null) return;
+
+    await deck.upgrade(earned);
+    _isDeckDeleted = true;
+
+    if (!context.mounted) return;
+    Navigator.pop(context);
+  }
+
+  Future<void> _showXpDialog(BuildContext context, Deck deck) async {
+    final adjustment = await _askNumber(
+      context,
+      'Adjust XP',
+      '${deck.xp} earned, ${deck.xpSpent} spent',
+      initial: deck.xpAdjustment,
+    );
+    if (adjustment == null) return;
+
+    await deck.updateXpAdjustment(adjustment);
+  }
+
+  Future<int?> _askNumber(
+    BuildContext context,
+    String title,
+    String label, {
+    int initial = 0,
+  }) {
+    final controller = TextEditingController(text: '$initial');
+
+    return showDialog<int>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              title,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              decoration: InputDecoration(
+                labelText: label,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    label: const Text('Cancel'),
+                    icon: Icon(Icons.close),
+                  ),
+                  TextButton.icon(
+                    onPressed:
+                        () => Navigator.pop(
+                          context,
+                          int.tryParse(controller.text.trim()),
+                        ),
+                    label: const Text('Confirm'),
+                    icon: Icon(Icons.check),
+                  ),
+                ],
+              ),
+            ],
+          ),
+    );
+  }
 
   void _showDeleteDeckDialog(BuildContext context, Deck deck) {
     showDialog(
@@ -399,17 +472,7 @@ class _DeckScreenState extends State<DeckScreen> {
                   ),
                   TextButton.icon(
                     onPressed: () async {
-                      final db = await DatabaseHelper.instance.db;
-                      await db.delete(
-                        'deck_cards',
-                        where: 'deck_id = ?',
-                        whereArgs: [deck.id],
-                      );
-                      await db.delete(
-                        'decks',
-                        where: 'id = ?',
-                        whereArgs: [deck.id],
-                      );
+                      await deck.delete();
 
                       setState(() => _isDeckDeleted = true);
 

@@ -1,0 +1,161 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/database.dart';
+import 'package:arkham_decks/deck.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  late Directory directory;
+  late Database db;
+
+  final roland = ArkhamCard.fromMap({
+    'code': '01001',
+    'name': 'Roland Banks',
+    'faction_code': 'guardian',
+    'type_code': 'investigator',
+    'deck_limit': 1,
+    'is_unique': 1,
+  });
+
+  Deck rolandDeck(int id, {int? previousDeck, int? xp}) => Deck(
+    id: id,
+    name: 'Roland',
+    investigator: roland,
+    deckOptions:
+        '[{"faction": ["guardian", "neutral"], "level": {"min": 0, "max": 5}}]',
+    deckRequirements: 'size:30',
+    previousDeck: previousDeck,
+    xp: xp,
+  );
+
+  Future<SimplifiedCard> card(String code) async {
+    const taboo = TabooClause(null);
+    final rows = await db.rawQuery(
+      'SELECT card_simplified.*, ${taboo.columns('card_simplified')} '
+      'FROM card_simplified ${taboo.join('card_simplified')} '
+      'WHERE card_simplified.code = ?',
+      [...taboo.args, code],
+    );
+
+    return SimplifiedCard.fromMap(rows.first);
+  }
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    directory = Directory.systemTemp.createTempSync('arkham_db');
+    db = await DatabaseHelper.open(
+      directory.path,
+      ByteData.sublistView(
+        File(join('assets', 'db', 'app.db')).readAsBytesSync(),
+      ),
+    );
+    DatabaseHelper.database = db;
+    TabooClause.select(null);
+
+    await db.insert('decks', {'id': 1, 'name': 'Roland'});
+    for (final code in ['01017', '01020', '01025']) {
+      await db.insert('deck_cards', {
+        'deck_id': 1,
+        'card_code': code,
+        'count': 2,
+        'side_deck': 0,
+      });
+    }
+  });
+
+  tearDown(() async {
+    await db.close();
+    directory.deleteSync(recursive: true);
+  });
+
+  Future<Deck> upgraded(Deck deck, int earned) async {
+    await deck.upgrade(earned);
+    final row =
+        (await db.query(
+          'decks',
+          where: 'previous_deck = ?',
+          whereArgs: [deck.id],
+        )).single;
+    final next = rolandDeck(
+      row['id'] as int,
+      previousDeck: deck.id,
+      xp: row['xp'] as int,
+    );
+    await next.fetchCards();
+    return next;
+  }
+
+  test('an untouched upgrade spends nothing', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 5);
+
+    expect(first.xpSpent, 0);
+    expect(next.xpSpent, 0);
+    expect(next.xpAvailable, 5);
+    expect(next.deckCards.length, 3);
+  });
+
+  test('a same-name upgrade pays the difference', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 5);
+    final physicalTraining = await card('01017');
+
+    next.removeCard(DeckCard(physicalTraining, 0, false));
+    next.addCard(DeckCard(await card('50001'), 0, false));
+
+    expect(next.xpSpent, 2);
+    expect(next.xpAvailable, 3);
+  });
+
+  test('new cards cost their level, level 0 costs 1', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 5);
+
+    next.addCard(DeckCard(await card('01018'), 0, false));
+    next.addCard(DeckCard(await card('01028'), 0, false));
+
+    expect(next.xpSpent, 3);
+  });
+
+  test('unspent xp carries over and the adjustment counts', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final second = await upgraded(first, 5);
+    second.addCard(DeckCard(await card('01028'), 0, false));
+    await second.updateXpAdjustment(1);
+    final third = await upgraded(second, 2);
+
+    expect(third.xp, 6);
+    expect(
+      (await db.query(
+        'decks',
+        columns: ['xp_spent'],
+        where: 'id = ?',
+        whereArgs: [second.id],
+      )).single['xp_spent'],
+      2,
+    );
+  });
+
+  test('deleting the latest version removes every version', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 5);
+
+    await next.delete();
+
+    expect(await db.query('decks'), isEmpty);
+    expect(await db.query('deck_cards'), isEmpty);
+  });
+}

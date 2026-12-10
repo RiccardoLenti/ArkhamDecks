@@ -157,7 +157,10 @@ void main() {
     await expectLater(
       db.rawQuery(
         '''SELECT decks.id, decks.name AS deck_name,
-      decks.selections AS selections,
+      decks.selections AS selections, decks.previous_deck, decks.xp AS deck_xp,
+      decks.xp_adjustment,
+      IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
+        - IFNULL(decks.xp_spent, 0) AS xp_available,
       investigator.*,
       ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},
       $requirements AS investigator_deck_requirements,
@@ -175,6 +178,7 @@ void main() {
       LEFT JOIN deck_cards ON deck_cards.deck_id = decks.id AND deck_cards.side_deck = 0
       LEFT JOIN card_simplified AS cards ON cards.code = deck_cards.card_code
       ${taboo.join('cards', as: 'card_taboo')}
+      WHERE decks.next_deck IS NULL
       GROUP BY decks.id
       ORDER BY decks.id DESC''',
         [...taboo.args, ...taboo.args],

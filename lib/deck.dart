@@ -29,8 +29,12 @@ class Deck extends ChangeNotifier {
   final String deckOptions;
   final String deckRequirements;
   Map<String, String> _selections;
+  final int? previousDeck;
+  final int xp;
+  int _xpAdjustment;
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
+  final Map<String, DeckCard> _previous = {};
 
   Deck({
     required this.id,
@@ -39,11 +43,17 @@ class Deck extends ChangeNotifier {
     required this.deckOptions,
     required this.deckRequirements,
     Map<String, String> selections = const {},
+    this.previousDeck,
+    int? xp,
+    int? xpAdjustment,
   }) : _name = name,
-       _selections = selections;
+       _selections = selections,
+       xp = xp ?? 0,
+       _xpAdjustment = xpAdjustment ?? 0;
 
   String get name => _name;
   Map<String, String> get selections => _selections;
+  int get xpAdjustment => _xpAdjustment;
 
   late final List<DeckChoice> choices = DeckChoice.parse(deckOptions);
 
@@ -223,6 +233,9 @@ class Deck extends ChangeNotifier {
       deckRequirements: map['investigator_deck_requirements'],
       selections: decodeSelections(map['selections']),
       investigator: ArkhamCard.fromMap(map),
+      previousDeck: map['previous_deck'],
+      xp: map['deck_xp'],
+      xpAdjustment: map['xp_adjustment'],
     );
   }
 
@@ -268,6 +281,7 @@ class Deck extends ChangeNotifier {
 
   void _invalidateLimits() {
     _cachedLimitCounts = null;
+    _cachedXpSpent = null;
     _limitFilter.setExtraOptions(extraDeckOptions);
   }
 
@@ -376,14 +390,105 @@ class Deck extends ChangeNotifier {
 
   int get cardsCount => _main.values.fold(0, (acc, el) => acc + el.count);
 
-  int get xpCount => _main.values.fold(
-    0,
-    (acc, el) =>
-        acc +
-        el.count *
-            ((el.card.level ?? 0) * (el.card.exceptional ? 2 : 1) +
-                (el.card.taboo?.xp ?? 0)),
-  );
+  int get xpCount =>
+      _main.values.fold(0, (acc, el) => acc + el.count * _xpCost(el.card));
+
+  static int _xpCost(SimplifiedCard card) =>
+      (card.level ?? 0) * (card.exceptional ? 2 : 1) + (card.taboo?.xp ?? 0);
+
+  int? _cachedXpSpent;
+
+  int get xpSpent => _cachedXpSpent ??= previousDeck == null ? 0 : _xpSpent();
+
+  int get xpAvailable => xp + _xpAdjustment - xpSpent;
+
+  // TODO: no Arcane Research, Adaptable, myriad, exile or free level 0 refills, xpAdjustment covers them
+  int _xpSpent() {
+    final removed = <String, List<int>>{};
+
+    for (final previous in _previous.values) {
+      final count = previous.count - (_main[previous.card.code]?.count ?? 0);
+      removed
+          .putIfAbsent(previous.card.name, () => [])
+          .addAll(List.filled(max(count, 0), _xpCost(previous.card)));
+    }
+
+    return _main.values.where((deckCard) => !_isExtra(deckCard.card)).fold(0, (
+      acc,
+      deckCard,
+    ) {
+      final added =
+          deckCard.count - (_previous[deckCard.card.code]?.count ?? 0);
+      final cost = _xpCost(deckCard.card);
+      final replaced = removed[deckCard.card.name] ?? [];
+      var spent = 0;
+
+      for (var copy = 0; copy < added; copy++) {
+        final upgradedFrom = replaced
+            .where((removedCost) => removedCost < cost)
+            .fold<int?>(null, (best, el) => max(best ?? el, el));
+        replaced.remove(upgradedFrom);
+        spent += max(cost - (upgradedFrom ?? 0), 1);
+      }
+
+      return acc + spent;
+    });
+  }
+
+  Future<void> updateXpAdjustment(int adjustment) async {
+    _xpAdjustment = adjustment;
+    notifyListeners();
+
+    final db = await DatabaseHelper.instance.db;
+    await db.update(
+      'decks',
+      {'xp_adjustment': adjustment},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> upgrade(int earned) async {
+    await storeCardsToDb();
+    final db = await DatabaseHelper.instance.db;
+
+    await db.transaction((txn) async {
+      final nextId = await txn.insert('decks', {
+        'name': name,
+        'investigator_code': investigator.code,
+        'selections': jsonEncode(_selections),
+        'previous_deck': id,
+        'xp': earned + xpAvailable,
+      });
+      await txn.rawInsert(
+        'INSERT INTO deck_cards (deck_id, card_code, count, side_deck) '
+        'SELECT ?, card_code, count, side_deck FROM deck_cards WHERE deck_id = ?',
+        [nextId, id],
+      );
+      await txn.update(
+        'decks',
+        {'next_deck': nextId},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
+  Future<void> delete() async {
+    final db = await DatabaseHelper.instance.db;
+    const versions =
+        'WITH RECURSIVE versions(id) AS (VALUES (?) UNION ALL '
+        'SELECT previous_deck FROM decks JOIN versions USING (id) '
+        'WHERE previous_deck IS NOT NULL) ';
+
+    await db.rawDelete(
+      '${versions}DELETE FROM deck_cards WHERE deck_id IN versions',
+      [id],
+    );
+    await db.rawDelete('${versions}DELETE FROM decks WHERE id IN versions', [
+      id,
+    ]);
+  }
 
   int get _deckSizeModifier => _main.values.fold(
     0,
@@ -481,24 +586,29 @@ class Deck extends ChangeNotifier {
     final db = await DatabaseHelper.instance.db;
     final taboo = TabooClause.active();
     final rows = await db.rawQuery(
-      'SELECT card_simplified.*, deck_cards.count, deck_cards.side_deck, '
-      '${taboo.columns('card_simplified')} '
+      'SELECT card_simplified.*, deck_cards.deck_id, deck_cards.count, '
+      'deck_cards.side_deck, ${taboo.columns('card_simplified')} '
       'FROM card_simplified JOIN deck_cards ON card_code = card_simplified.code '
       '${taboo.join('card_simplified')} '
-      'WHERE deck_cards.deck_id = ?',
-      [...taboo.args, id],
+      'WHERE deck_cards.deck_id IN (?, ?)',
+      [...taboo.args, id, previousDeck],
     );
 
     _main.clear();
     _side.clear();
+    _previous.clear();
 
-    rows.map((map) => DeckCard.fromMap(map)).forEach((deckCard) {
-      if (deckCard.side) {
+    for (final map in rows) {
+      final deckCard = DeckCard.fromMap(map);
+
+      if (map['deck_id'] != id) {
+        if (!deckCard.side) _previous[deckCard.card.code] = deckCard;
+      } else if (deckCard.side) {
         _side[deckCard.card.code] = deckCard;
       } else {
         _main[deckCard.card.code] = deckCard;
       }
-    });
+    }
 
     _invalidateLimits();
   }
@@ -524,6 +634,13 @@ class Deck extends ChangeNotifier {
     for (final card in _side.values) {
       batch.insert('deck_cards', card.toMap(id));
     }
+
+    batch.update(
+      'decks',
+      {'xp_spent': xpSpent},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
 
     await batch.commit(noResult: true);
   }

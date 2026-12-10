@@ -13,14 +13,15 @@ class DatabaseHelper {
   static Database? _database;
   static final Set<String> _traits = {};
 
-  static const _userSchema = [
-    '''CREATE TABLE decks (
+  static const _userMigrations = [
+    [
+      '''CREATE TABLE decks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       investigator_code TEXT,
       selections TEXT
     )''',
-    '''CREATE TABLE deck_cards (
+      '''CREATE TABLE deck_cards (
       deck_id INTEGER NOT NULL,
       card_code TEXT NOT NULL,
       count INTEGER NOT NULL,
@@ -28,7 +29,15 @@ class DatabaseHelper {
       FOREIGN KEY(deck_id) REFERENCES decks(id),
       PRIMARY KEY(deck_id, card_code, side_deck)
     )''',
-    'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    ],
+    [
+      'ALTER TABLE decks ADD COLUMN previous_deck INTEGER',
+      'ALTER TABLE decks ADD COLUMN next_deck INTEGER',
+      'ALTER TABLE decks ADD COLUMN xp INTEGER',
+      'ALTER TABLE decks ADD COLUMN xp_adjustment INTEGER',
+      'ALTER TABLE decks ADD COLUMN xp_spent INTEGER',
+    ],
   ];
 
   DatabaseHelper._instance();
@@ -37,6 +46,9 @@ class DatabaseHelper {
     _database ??= await initDb();
     return _database!;
   }
+
+  @visibleForTesting
+  static set database(Database db) => _database = db;
 
   Set<String> get traitsSet {
     return _traits;
@@ -96,13 +108,12 @@ class DatabaseHelper {
     var created = false;
     final userDb = await openDatabase(
       userPath,
-      version: 1,
-      onCreate: (db, _) async {
+      version: _userMigrations.length,
+      onCreate: (db, version) {
         created = true;
-        for (final statement in _userSchema) {
-          await db.execute(statement);
-        }
+        return _migrateUser(db, 0, version);
       },
+      onUpgrade: _migrateUser,
     );
     if (created) {
       await _migrateLegacyDecks(userDb, cardsPath);
@@ -123,6 +134,14 @@ class DatabaseHelper {
     final db = await openDatabase(cardsPath);
     await db.execute('ATTACH DATABASE ? AS user', [userPath]);
     return db;
+  }
+
+  static Future<void> _migrateUser(Database db, int from, int to) async {
+    for (final statement in _userMigrations
+        .sublist(from, to)
+        .expand((s) => s)) {
+      await db.execute(statement);
+    }
   }
 
   // user_version lives at byte 60 of the sqlite header
