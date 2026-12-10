@@ -3,6 +3,7 @@ import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/expansions.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/investigator_filter.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class SearchFilters extends ChangeNotifier {
@@ -15,6 +16,7 @@ class SearchFilters extends ChangeNotifier {
   final CostFilter costFilter = CostFilter();
   final TraitFilter traitFilter = TraitFilter();
   final PackFilter expansionFilter = PackFilter();
+  final CardPoolFilter cardPoolFilter = CardPoolFilter();
   late final InvestigatorFilter investigatorFilter;
 
   Iterable<BaseFilter> get filters => [
@@ -25,6 +27,7 @@ class SearchFilters extends ChangeNotifier {
     costFilter,
     traitFilter,
     expansionFilter,
+    cardPoolFilter,
     investigatorFilter,
   ];
   //TODO: investigatorFilter might be handled differently if the computation becomes too slow
@@ -106,6 +109,13 @@ class SqlClause {
   final String sql;
   final List<String> args;
   SqlClause(this.sql, this.args);
+
+  // card_simplified keeps a single printing per card, reprints live in printings
+  SqlClause.printedIn(List<String> packs)
+    : sql =
+          'code IN (SELECT canonical_code FROM printings WHERE pack_code IN '
+              '(${List.filled(packs.length, '?').join(', ')}))',
+      args = packs;
 }
 
 abstract class BaseFilter extends ChangeNotifier {
@@ -411,18 +421,30 @@ class PackFilter extends BaseFilter {
   }
 
   @override
-  SqlClause get whereClause {
-    final List<String> conditions = [];
-    final List<String> args = [];
+  SqlClause get whereClause => SqlClause.printedIn(
+    _selectedPacks.values.expand((packs) => packs).map((p) => p.code).toList(),
+  );
+}
 
-    for (final entry in _selectedPacks.entries) {
-      final packs = entry.value;
-      conditions.add(
-        '(pack_code IN (${List.filled(packs.length, '?').join(',')}))',
-      );
-      args.addAll(packs.map((p) => p.code));
+class CardPoolFilter extends BaseFilter {
+  List<String> _packs = const [];
+
+  void setPacks(List<String> packs) {
+    if (listEquals(_packs, packs)) {
+      return;
     }
 
-    return SqlClause(conditions.join(' OR '), args);
+    _packs = packs;
+    notifyListeners();
   }
+
+  @override
+  bool get isActive => _packs.isNotEmpty;
+
+  @override
+  SqlClause get whereClause => SqlClause.printedIn(_packs);
+
+  @override
+  /// The pool belongs to the deck, clearing the filters keeps it
+  void clear() {}
 }

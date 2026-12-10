@@ -4,7 +4,9 @@ import 'dart:math';
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck_choices.dart';
+import 'package:arkham_decks/expansions.dart';
 import 'package:arkham_decks/investigator_filter.dart';
+import 'package:arkham_decks/search_filters.dart';
 import 'package:flutter/material.dart';
 
 // hardcoded
@@ -26,6 +28,8 @@ const _randomBasicWeakness = '01000';
 const _ascetic = '11095';
 
 class Deck extends ChangeNotifier {
+  static const currentPool = 'current';
+
   final int id;
   String _name;
   final ArkhamCard investigator;
@@ -34,6 +38,7 @@ class Deck extends ChangeNotifier {
   Map<String, String> _selections;
   final String? alternateFront;
   final String? alternateBack;
+  String? _cardPool;
   final int? previousDeck;
   final int _xp;
   int _xpAdjustment;
@@ -50,10 +55,12 @@ class Deck extends ChangeNotifier {
     Map<String, String> selections = const {},
     this.alternateFront,
     this.alternateBack,
+    String? cardPool,
     this.previousDeck,
     int? xp,
     int? xpAdjustment,
   }) : _name = name,
+       _cardPool = cardPool,
        _selections = selections,
        _xp = xp ?? 0,
        _xpAdjustment = xpAdjustment ?? 0;
@@ -61,6 +68,29 @@ class Deck extends ChangeNotifier {
   String get name => _name;
   Map<String, String> get selections => _selections;
   int get xpAdjustment => _xpAdjustment;
+  String? get cardPool => _cardPool;
+
+  List<String> get poolPacks =>
+      _cardPool == currentPool
+          ? Cycle.values
+              .expand((cycle) => cycle.packs)
+              .where((pack) => pack.chapter == 2)
+              .map((pack) => pack.code)
+              .toList()
+          : const [];
+
+  Future<void> updateCardPool(String? cardPool) async {
+    _cardPool = cardPool;
+    notifyListeners();
+
+    final db = await DatabaseHelper.instance.db;
+    await db.update(
+      'decks',
+      {'card_pool': cardPool},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
 
   late final List<DeckChoice> choices = DeckChoice.parse(deckOptions);
 
@@ -136,6 +166,7 @@ class Deck extends ChangeNotifier {
     bool replacementSignatures = false,
     String? alternateFront,
     String? alternateBack,
+    String? cardPool,
   }) async {
     final db = await DatabaseHelper.instance.db;
     final taboo = TabooClause.active();
@@ -179,6 +210,7 @@ class Deck extends ChangeNotifier {
       'investigator_code': investigator.code,
       'alternate_front': alternateFront,
       'alternate_back': alternateBack,
+      'card_pool': cardPool,
       'selections': jsonEncode(selections),
     });
 
@@ -263,6 +295,7 @@ class Deck extends ChangeNotifier {
       }),
       alternateFront: map['alternate_front'],
       alternateBack: map['alternate_back'],
+      cardPool: map['card_pool'],
       previousDeck: map['previous_deck'],
       xp: map['deck_xp'],
       xpAdjustment: map['xp_adjustment'],
@@ -382,13 +415,15 @@ class Deck extends ChangeNotifier {
 
     final db = await DatabaseHelper.instance.db;
     final taboo = TabooClause.active();
+    final pool = poolPacks.isEmpty ? null : SqlClause.printedIn(poolPacks);
     //TODO: limit this to the current collection
     final rows = await db.rawQuery(
       'SELECT card_simplified.*, ${taboo.columns('card_simplified')} '
       'FROM card_simplified ${taboo.join('card_simplified')} '
       'WHERE card_simplified.subtype_code = ? '
-      'AND card_simplified.code != ? AND NOT card_simplified.hidden',
-      [...taboo.args, 'basicweakness', _randomBasicWeakness],
+      'AND card_simplified.code != ? AND NOT card_simplified.hidden'
+      '${pool == null ? '' : ' AND ${pool.sql}'}',
+      [...taboo.args, 'basicweakness', _randomBasicWeakness, ...?pool?.args],
     );
 
     final candidates =
@@ -499,6 +534,7 @@ class Deck extends ChangeNotifier {
         'selections': jsonEncode(_selections),
         'alternate_front': alternateFront,
         'alternate_back': alternateBack,
+        'card_pool': _cardPool,
         'previous_deck': id,
         'xp': (_isAscetic ? 0 : earned) + xpAvailable,
       });

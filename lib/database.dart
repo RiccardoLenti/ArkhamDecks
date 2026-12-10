@@ -42,6 +42,7 @@ class DatabaseHelper {
       'ALTER TABLE decks ADD COLUMN alternate_front TEXT',
       'ALTER TABLE decks ADD COLUMN alternate_back TEXT',
     ],
+    ['ALTER TABLE decks ADD COLUMN card_pool TEXT'],
   ];
 
   DatabaseHelper._instance();

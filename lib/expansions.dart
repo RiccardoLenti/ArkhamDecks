@@ -20,7 +20,13 @@ class Cycle {
       final cycleCode = packMap['cycle_code'] as String;
       packsByCycle
           .putIfAbsent(cycleCode, () => [])
-          .add(Pack(code: packMap['code'], name: packMap['name']));
+          .add(
+            Pack(
+              code: packMap['code'],
+              name: packMap['name'],
+              chapter: packMap['chapter'] as int? ?? 1,
+            ),
+          );
     }
 
     _values = cyclesRows
@@ -63,8 +69,9 @@ class Cycle {
 class Pack {
   final String code;
   final String name;
+  final int chapter;
 
-  Pack({required this.code, required this.name});
+  Pack({required this.code, required this.name, this.chapter = 1});
 
   @override
   bool operator ==(Object other) {

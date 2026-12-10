@@ -210,6 +210,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
         replacementSignatures: _replacements,
         alternateFront: _front == 'Parallel' ? parallel?.code : null,
         alternateBack: _back == 'Parallel' ? parallel?.code : null,
+        cardPool: _cardPool == 'Current' ? Deck.currentPool : null,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {

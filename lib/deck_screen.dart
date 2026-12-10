@@ -45,11 +45,13 @@ class _DeckScreenState extends State<DeckScreen> {
 
   // TODO: re-queries the whole card list whenever a card with deck options is
   // added or removed, might get too slow
-  void _syncFilters([_]) =>
-      _searchFilters.investigatorFilter
-        ..setSelections(widget.deck.selections)
-        ..setExtraOptions(widget.deck.extraDeckOptions)
-        ..setRelaxed(Settings.instance.relaxedPool);
+  void _syncFilters([_]) {
+    _searchFilters.investigatorFilter
+      ..setSelections(widget.deck.selections)
+      ..setExtraOptions(widget.deck.extraDeckOptions)
+      ..setRelaxed(Settings.instance.relaxedPool);
+    _searchFilters.cardPoolFilter.setPacks(widget.deck.poolPacks);
+  }
 
   @override
   void dispose() {
@@ -127,6 +129,25 @@ class _DeckScreenState extends State<DeckScreen> {
                     ),
 
                     actions: [
+                      PopupMenuButton<String>(
+                        tooltip: 'Card pool',
+                        icon: IconManager().getIcon(
+                          'deck',
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        initialValue: deck.cardPool ?? '',
+                        onSelected:
+                            (pool) =>
+                                deck.updateCardPool(pool.isEmpty ? null : pool),
+                        itemBuilder:
+                            (_) => const [
+                              PopupMenuItem(value: '', child: Text('Legacy')),
+                              PopupMenuItem(
+                                value: Deck.currentPool,
+                                child: Text('Current'),
+                              ),
+                            ],
+                      ),
                       IconButton(
                         icon: Icon(Icons.edit),
                         onPressed: () => _showRenameDeckDialog(context, deck),
