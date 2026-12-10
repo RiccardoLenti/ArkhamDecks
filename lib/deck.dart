@@ -33,6 +33,11 @@ const _underworldSupport = '08046';
 // hardcoded
 const _preciousMementos = {'08114', '08115'};
 
+// hardcoded, deck_requirements does not carry Lily Chen's Disciplines
+const _startingCards = {
+  '08010': ['08011a', '08012a', '08013a', '08014a'],
+};
+
 class Deck extends ChangeNotifier {
   static const currentPool = 'current';
 
@@ -221,6 +226,7 @@ class Deck extends ChangeNotifier {
     final cards = {
       _randomBasicWeakness: 1,
       for (final row in limits) row['code'] as String: row['deck_limit'] as int,
+      for (final code in _startingCards[investigator.code] ?? const []) code: 1,
     };
 
     final size =

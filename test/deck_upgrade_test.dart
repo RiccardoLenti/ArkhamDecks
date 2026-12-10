@@ -172,4 +172,16 @@ void main() {
     expect(await db.query('decks'), isEmpty);
     expect(await db.query('deck_cards'), isEmpty);
   });
+  test('a new Lily Chen deck starts with her Disciplines', () async {
+    await Deck.initInDb('Lily', await card('08010'), const {});
+    final rows = await db.query(
+      'deck_cards',
+      where: 'deck_id = (SELECT MAX(id) FROM decks)',
+    );
+
+    expect(
+      rows.map((row) => row['card_code']),
+      containsAll(['08011a', '08012a', '08013a', '08014a', '08015']),
+    );
+  });
 }
