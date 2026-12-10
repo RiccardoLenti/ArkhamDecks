@@ -1,8 +1,10 @@
 import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/card_list_widget.dart';
 import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -68,6 +70,32 @@ void main() {
     expect(
       find.textContaining('Victory 1.', findRichText: true),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('a list tile shows the card commit icons', (tester) async {
+    await tester.runAsync(
+      () => IconManager().loadIcons('assets/icons/investigator_cards.json'),
+    );
+    final card = SimplifiedCard.fromMap({
+      'code': '01025',
+      'name': 'Vicious Blow',
+      'faction_code': 'guardian',
+      'type_code': 'skill',
+      'skill_combat': 1,
+      'skill_wild': 2,
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: CardListTile(card: card, cards: [card], index: 0)),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is SvgPicture && widget.width == 15.0,
+      ),
+      findsNWidgets(3),
     );
   });
 }

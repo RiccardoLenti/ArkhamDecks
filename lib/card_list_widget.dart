@@ -1,6 +1,7 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/card_pager_screen.dart';
+import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/deck_screen.dart';
 import 'package:arkham_decks/icon_manager.dart';
@@ -240,8 +241,28 @@ class _CardListTileSubtitle extends StatelessWidget {
                 style: TextStyle(color: AppColors.taboo, fontSize: 14.0),
               ),
             ),
-        Text(card.subname ?? ''),
+        Flexible(
+          child: Text(
+            card.subname ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (card.type != 'investigator') ..._buildCommitIcons(),
       ],
     );
   }
+
+  List<Widget> _buildCommitIcons() => [
+    for (final (index, value) in card.commitSkills.indexed)
+      for (var i = 0; i < (value ?? 0); i++)
+        Padding(
+          padding: const EdgeInsets.only(left: 2.0),
+          child: IconManager().getIcon(
+            CardView.commitSkillNames[index],
+            size: 15.0,
+            color: AppColors.stats[index],
+          ),
+        ),
+  ];
 }

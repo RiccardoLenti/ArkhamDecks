@@ -6,6 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 
+const _commitSkillNames = [
+  'skill_willpower',
+  'skill_intellect',
+  'skill_combat',
+  'skill_agility',
+  'skill_wild',
+];
+
+List<int?> _commitSkills(Map<String, dynamic> map) =>
+    _commitSkillNames.map((name) => map[name] as int?).toList();
+
 class SimplifiedCard {
   final String code;
   final int? cost;
@@ -27,6 +38,7 @@ class SimplifiedCard {
   final String? restrictions;
   final String? tags;
   final String? uses;
+  final List<int?> commitSkills;
 
   SimplifiedCard({
     required this.code,
@@ -49,8 +61,10 @@ class SimplifiedCard {
     this.restrictions,
     this.tags,
     this.uses,
+    List<int?>? commitSkills,
   }) : slots = slots ?? const [],
-       traits = traits ?? const [];
+       traits = traits ?? const [],
+       commitSkills = commitSkills ?? const [];
 
   factory SimplifiedCard.fromMap(Map<String, dynamic> map) {
     if (map['faction2_code'] != null) {
@@ -83,6 +97,7 @@ class SimplifiedCard {
         restrictions: map['restrictions'],
         tags: map['tags'],
         uses: map['uses'],
+        commitSkills: _commitSkills(map),
       );
     } else {
       return SimplifiedCard(
@@ -105,6 +120,7 @@ class SimplifiedCard {
         restrictions: map['restrictions'],
         tags: map['tags'],
         uses: map['uses'],
+        commitSkills: _commitSkills(map),
       );
     }
   }
@@ -122,7 +138,6 @@ class ArkhamCard extends SimplifiedCard {
   final bool isUnique;
   final List<String> customizationText;
   final List<String> additionalCards;
-  final List<int?> commitSkills;
   final List<Printing>? printings;
 
   ArkhamCard({
@@ -153,7 +168,7 @@ class ArkhamCard extends SimplifiedCard {
     this.isUnique = false,
     List<String>? customizationText,
     List<String>? additionalCards,
-    required this.commitSkills,
+    super.commitSkills,
     this.printings,
     this.backText,
     this.backFlavor,
@@ -169,14 +184,6 @@ class ArkhamCard extends SimplifiedCard {
     List<Printing>? printings,
     List<String>? restrictedCards,
   }) {
-    const commitSkillNames = [
-      'skill_willpower',
-      'skill_intellect',
-      'skill_combat',
-      'skill_agility',
-      'skill_wild',
-    ];
-
     final simplified = SimplifiedCard.fromMap(map);
 
     final isUnique = (map['is_unique'] as int) == 1 ? true : false;
@@ -215,7 +222,7 @@ class ArkhamCard extends SimplifiedCard {
       isUnique: isUnique,
       customizationText: customizationText,
       additionalCards: [...?restrictedCards],
-      commitSkills: commitSkillNames.map((name) => map[name] as int?).toList(),
+      commitSkills: simplified.commitSkills,
       taboo: Taboo.fromFullMap(map),
     );
   }
