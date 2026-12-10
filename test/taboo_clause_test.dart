@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -135,6 +137,15 @@ void main() {
   });
 
   test('the decks summary query runs', () async {
+    final directory = Directory.systemTemp.createTempSync('arkham_db');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final db = await DatabaseHelper.open(
+      directory.path,
+      ByteData.sublistView(
+        File(join('assets', 'db', 'app.db')).readAsBytesSync(),
+      ),
+    );
+    addTearDown(db.close);
     const taboo = TabooClause('010');
     final requirements = taboo.value(
       'deck_requirements',
@@ -146,7 +157,7 @@ void main() {
     await expectLater(
       db.rawQuery(
         '''SELECT decks.id, decks.name AS deck_name, decks.size AS size,
-      decks.signatures_count AS signatures_count, decks.selections AS selections,
+      decks.selections AS selections,
       investigator.*,
       ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},
       $requirements AS investigator_deck_requirements,

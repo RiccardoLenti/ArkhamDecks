@@ -1,4 +1,4 @@
-import sqlite3, json, os, glob, re
+import sqlite3, json, os, glob, re, time
 
 def card_uses(text):
     match = re.search(r"Uses \(([^)]*)\)", text or "")
@@ -194,6 +194,8 @@ if os.path.exists(PATCHES_PATH):
                     f"UPDATE cards SET {column} = ? WHERE code = ?",
                     (json.dumps(value) if isinstance(value, (list, dict)) else value, code),
                 )
+
+cur.execute(f"PRAGMA user_version = {int(time.time())}")
 
 conn.commit()
 conn.close()

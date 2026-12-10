@@ -12,6 +12,24 @@ class DatabaseHelper {
   static Database? _database;
   static final Set<String> _traits = {};
 
+  static const _userSchema = [
+    '''CREATE TABLE decks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      investigator_code TEXT,
+      size INT NOT NULL,
+      selections TEXT
+    )''',
+    '''CREATE TABLE deck_cards (
+      deck_id INTEGER NOT NULL,
+      card_code TEXT NOT NULL,
+      count INTEGER NOT NULL,
+      side_deck BOOLEAN NOT NULL,
+      FOREIGN KEY(deck_id) REFERENCES decks(id),
+      PRIMARY KEY(deck_id, card_code, side_deck)
+    )''',
+  ];
+
   DatabaseHelper._instance();
 
   Future<Database> get db async {
@@ -29,26 +47,10 @@ class DatabaseHelper {
       databaseFactory = databaseFactoryFfi;
     }
 
-    final directory = await getDatabasesPath();
-    final path = join(directory, "working_cards.db");
-
-    final exists = await databaseExists(path);
-
-    if (!exists || kDebugMode) {
-      try {
-        await Directory(dirname(path)).create(recursive: true);
-      } catch (_) {}
-
-      final data = await rootBundle.load(url.join("assets", "db", "app.db"));
-      final bytes = data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
-
-      await File(path).writeAsBytes(bytes, flush: true);
-    }
-
-    final db = await openDatabase(path);
+    final db = await open(
+      await getDatabasesPath(),
+      await rootBundle.load(url.join("assets", "db", "app.db")),
+    );
 
     // initialize traits
     final nonUniqueTraits = await db.rawQuery(
@@ -78,5 +80,89 @@ class DatabaseHelper {
     TabooClause.initValues(await db.query('taboos', orderBy: 'code'));
 
     return db;
+  }
+
+  @visibleForTesting
+  static Future<Database> open(String directory, ByteData bundled) async {
+    final cardsPath = join(directory, "working_cards.db");
+    final userPath = join(directory, "user.db");
+
+    try {
+      await Directory(directory).create(recursive: true);
+    } catch (_) {}
+
+    var created = false;
+    final userDb = await openDatabase(
+      userPath,
+      version: 1,
+      onCreate: (db, _) async {
+        created = true;
+        for (final statement in _userSchema) {
+          await db.execute(statement);
+        }
+      },
+    );
+    if (created) {
+      await _migrateLegacyDecks(userDb, cardsPath);
+    }
+    await userDb.close();
+
+    if (kDebugMode || !await _isCurrent(cardsPath, bundled)) {
+      await deleteDatabase(cardsPath);
+      await File(cardsPath).writeAsBytes(
+        bundled.buffer.asUint8List(
+          bundled.offsetInBytes,
+          bundled.lengthInBytes,
+        ),
+        flush: true,
+      );
+    }
+
+    final db = await openDatabase(cardsPath);
+    await db.execute('ATTACH DATABASE ? AS user', [userPath]);
+    return db;
+  }
+
+  // user_version lives at byte 60 of the sqlite header
+  static Future<bool> _isCurrent(String path, ByteData bundled) async {
+    if (!await File(path).exists()) return false;
+
+    final file = await File(path).open();
+    final header = await file.read(64);
+    await file.close();
+
+    return header.length == 64 &&
+        ByteData.sublistView(header).getUint32(60) == bundled.getUint32(60);
+  }
+
+  // TODO: drop once every install has run it, decks used to live in working_cards.db
+  static Future<void> _migrateLegacyDecks(Database userDb, String path) async {
+    if (!await File(path).exists()) return;
+
+    await userDb.execute('ATTACH DATABASE ? AS legacy', [path]);
+    final legacyColumns =
+        (await userDb.rawQuery(
+          'PRAGMA legacy.table_info(decks)',
+        )).map((row) => row['name']).toSet();
+
+    if (legacyColumns.isNotEmpty) {
+      final columns = [
+        'id',
+        'name',
+        'investigator_code',
+        'size',
+        'selections',
+      ].where(legacyColumns.contains).join(', ');
+
+      await userDb.execute(
+        'INSERT INTO main.decks ($columns) SELECT $columns FROM legacy.decks',
+      );
+      await userDb.execute(
+        'INSERT INTO main.deck_cards SELECT deck_id, card_code, count, side_deck '
+        'FROM legacy.deck_cards',
+      );
+    }
+
+    await userDb.execute('DETACH DATABASE legacy');
   }
 }

@@ -157,7 +157,7 @@ class _DecksScreenState extends State<DecksScreen> {
     final exceptional = taboo.value('exceptional', 'cards', as: 'card_taboo');
 
     final rows = await db.rawQuery(
-      '''SELECT decks.id, decks.name AS deck_name, decks.size AS size, decks.signatures_count AS signatures_count,
+      '''SELECT decks.id, decks.name AS deck_name, decks.size AS size,
       decks.selections AS selections,
       investigator.*,
       ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},

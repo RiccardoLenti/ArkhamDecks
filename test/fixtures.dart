@@ -109,7 +109,6 @@ Deck testDeck(
   deckRequirements: deckRequirements ?? 'size:$size',
   size: size,
   selections: selections,
-  signaturesCount: 0,
 );
 
 void addCards(Deck deck, Iterable<SimplifiedCard> cards, {bool side = false}) {

@@ -1,6 +1,4 @@
 DROP TABLE IF EXISTS cards;
-DROP TABLE IF EXISTS decks;
-DROP TABLE IF EXISTS deck_cards;
 DROP TABLE IF EXISTS printings;
 DROP TABLE IF EXISTS cycles;
 DROP TABLE IF EXISTS packs;
@@ -56,26 +54,6 @@ CREATE TABLE printings (
     quantity INTEGER,
     position INTEGER,
     FOREIGN KEY(canonical_code) REFERENCES cards(code)
-);
-
-CREATE TABLE decks (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    investigator_code TEXT,
-    size INT NOT NULL, 
-    signatures_count INT,
-    selections TEXT,
-    FOREIGN KEY(investigator_code) REFERENCES cards(code)
-);
-
-CREATE TABLE deck_cards (
-    deck_id INTEGER NOT NULL,
-    card_code TEXT NOT NULL,
-    count INTEGER NOT NULL,
-    side_deck BOOLEAN NOT NULL,
-    FOREIGN KEY(deck_id) REFERENCES decks(id),
-    FOREIGN KEY(card_code) REFERENCES cards(code),
-    PRIMARY KEY(deck_id, card_code, side_deck)
 );
 
 CREATE TABLE cycles (

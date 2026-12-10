@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await DatabaseHelper.instance.initDb();
+  await DatabaseHelper.instance.db;
 
   final iconManager = IconManager();
   await iconManager.loadIcons('assets/icons/app.json');

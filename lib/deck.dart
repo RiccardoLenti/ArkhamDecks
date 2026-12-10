@@ -30,7 +30,6 @@ class Deck extends ChangeNotifier {
   final String deckRequirements;
   int _size;
   Map<String, String> _selections;
-  final int signaturesCount;
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
 
@@ -41,7 +40,6 @@ class Deck extends ChangeNotifier {
     required this.deckOptions,
     required this.deckRequirements,
     required int size,
-    required this.signaturesCount,
     Map<String, String> selections = const {},
   }) : _name = name,
        _size = size,
@@ -139,7 +137,6 @@ class Deck extends ChangeNotifier {
       'investigator_code': investigator.code,
       'size': size,
       'selections': jsonEncode(selections),
-      'signatures_count': cards.values.fold<int>(0, (acc, el) => acc + el),
     });
 
     await Future.wait(
@@ -219,7 +216,6 @@ class Deck extends ChangeNotifier {
       deckRequirements: map['investigator_deck_requirements'],
       size: map['size'],
       selections: decodeSelections(map['selections']),
-      signaturesCount: map['signatures_count'],
       investigator: ArkhamCard.fromMap(map),
     );
   }
@@ -391,7 +387,6 @@ class Deck extends ChangeNotifier {
   bool _isExtra(SimplifiedCard card) =>
       card.subtype != null || requiredCodes.contains(card.code);
 
-  // TODO: signaturesCount is dead now, drop the column
   int get nonExtraCardsCount => _main.values
       .where((deckCard) => !_isExtra(deckCard.card) && !deckCard.card.permanent)
       .fold(0, (acc, el) => acc + el.count);
