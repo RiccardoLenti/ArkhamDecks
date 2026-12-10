@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 class SearchFilters extends ChangeNotifier {
   String _searchText = '';
+  bool _includeText = false;
   final ValueNotifier<int> cardCount = ValueNotifier<int>(0);
   final FactionFilter factionFilter = FactionFilter();
   final TypeFilter typeFilter = TypeFilter();
@@ -75,14 +76,26 @@ class SearchFilters extends ChangeNotifier {
 
   String get searchText => _searchText;
 
+  bool get includeText => _includeText;
+
+  void toggleIncludeText() {
+    _includeText = !_includeText;
+    notifyListeners();
+  }
+
   Future<CardList> queryDb() async {
     List<String> whereConditions = [];
     List<String> whereArgs = [];
 
     if (_searchText.isNotEmpty) {
       final pattern = '%${_searchText.toLowerCase()}%';
-      whereConditions.add('(LOWER(name) LIKE ? OR LOWER(subname) LIKE ?)');
-      whereArgs.addAll([pattern, pattern]);
+      whereConditions.add(
+        _includeText
+            ? '(LOWER(name) LIKE ? OR LOWER(subname) LIKE ? '
+                'OR code IN (SELECT code FROM cards WHERE LOWER(text) LIKE ?))'
+            : '(LOWER(name) LIKE ? OR LOWER(subname) LIKE ?)',
+      );
+      whereArgs.addAll([pattern, pattern, if (_includeText) pattern]);
     }
 
     for (final filter in filters) {

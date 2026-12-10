@@ -81,14 +81,27 @@ class _CardsScreenState extends State<CardsScreen> {
             color: Theme.of(context).colorScheme.surfaceContainer,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: CustomSearchBar(
-                controller: _searchController,
-                onChanged:
-                    (searchText) => _searchFilters.updateSearchText(searchText),
-                clear: () {
-                  _searchController.clear();
-                  _searchFilters.updateSearchText('');
-                },
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CustomSearchBar(
+                      controller: _searchController,
+                      onChanged:
+                          (searchText) =>
+                              _searchFilters.updateSearchText(searchText),
+                      clear: () {
+                        _searchController.clear();
+                        _searchFilters.updateSearchText('');
+                      },
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Search card text',
+                    isSelected: _searchFilters.includeText,
+                    icon: const Icon(Icons.subject),
+                    onPressed: _searchFilters.toggleIncludeText,
+                  ),
+                ],
               ),
             ),
           ),
