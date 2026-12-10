@@ -2,13 +2,19 @@ import 'package:arkham_decks/card_view.dart';
 import 'package:flutter/material.dart';
 import 'package:arkham_decks/arkham_card.dart';
 
-//TODO: This could be optimized by making it a stateful widget so that it doesn't reload data at every rebuild but the future is loaded only once
-class CardDetailScreen extends StatelessWidget {
+class CardDetailScreen extends StatefulWidget {
   final String code;
   const CardDetailScreen({super.key, required this.code});
 
+  @override
+  State<CardDetailScreen> createState() => _CardDetailScreenState();
+}
+
+class _CardDetailScreenState extends State<CardDetailScreen> {
+  late final Future<List<ArkhamCard>> _cards = _loadAllCards();
+
   Future<List<ArkhamCard>> _loadAllCards() async {
-    final mainCard = await ArkhamCard.fromDb(code);
+    final mainCard = await ArkhamCard.fromDb(widget.code);
     final extras = await Future.wait([
       for (final extraCode in mainCard.additionalCards)
         ArkhamCard.fromDb(extraCode),
@@ -20,7 +26,7 @@ class CardDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: FutureBuilder<List<ArkhamCard>>(
-        future: _loadAllCards(),
+        future: _cards,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
