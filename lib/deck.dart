@@ -22,6 +22,9 @@ const _occultEvidence = '06008';
 // hardcoded
 const _randomBasicWeakness = '01000';
 
+// hardcoded
+const _ascetic = '11095';
+
 class Deck extends ChangeNotifier {
   final int id;
   String _name;
@@ -30,7 +33,7 @@ class Deck extends ChangeNotifier {
   final String deckRequirements;
   Map<String, String> _selections;
   final int? previousDeck;
-  final int xp;
+  final int _xp;
   int _xpAdjustment;
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
@@ -48,7 +51,7 @@ class Deck extends ChangeNotifier {
     int? xpAdjustment,
   }) : _name = name,
        _selections = selections,
-       xp = xp ?? 0,
+       _xp = xp ?? 0,
        _xpAdjustment = xpAdjustment ?? 0;
 
   String get name => _name;
@@ -398,7 +401,17 @@ class Deck extends ChangeNotifier {
 
   int? _cachedXpSpent;
 
-  int get xpSpent => _cachedXpSpent ??= previousDeck == null ? 0 : _xpSpent();
+  bool get _isAscetic => (_main[_ascetic]?.count ?? 0) > 0;
+
+  int get xp => previousDeck == null ? (_isAscetic ? 10 : 0) : _xp;
+
+  int get xpSpent =>
+      _cachedXpSpent ??=
+          previousDeck != null
+              ? _xpSpent()
+              : _isAscetic
+              ? xpCount
+              : 0;
 
   int get xpAvailable => xp + _xpAdjustment - xpSpent;
 
@@ -458,7 +471,7 @@ class Deck extends ChangeNotifier {
         'investigator_code': investigator.code,
         'selections': jsonEncode(_selections),
         'previous_deck': id,
-        'xp': earned + xpAvailable,
+        'xp': (_isAscetic ? 0 : earned) + xpAvailable,
       });
       await txn.rawInsert(
         'INSERT INTO deck_cards (deck_id, card_code, count, side_deck) '
@@ -637,7 +650,7 @@ class Deck extends ChangeNotifier {
 
     batch.update(
       'decks',
-      {'xp_spent': xpSpent},
+      {'xp': xp, 'xp_spent': xpSpent},
       where: 'id = ?',
       whereArgs: [id],
     );

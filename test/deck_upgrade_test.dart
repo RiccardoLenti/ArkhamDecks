@@ -148,6 +148,20 @@ void main() {
     );
   });
 
+  test('Ascetic gives 10 xp at creation and blocks earning more', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    first.addCard(DeckCard(await card('11095'), 0, false));
+    first.addCard(DeckCard(await card('01028'), 0, false));
+
+    expect(first.xp, 10);
+    expect(first.xpAvailable, 8);
+
+    final next = await upgraded(first, 5);
+
+    expect(next.xpAvailable, 8);
+  });
+
   test('deleting the latest version removes every version', () async {
     final first = rolandDeck(1);
     await first.fetchCards();
