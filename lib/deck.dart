@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck_choices.dart';
-import 'package:arkham_decks/expansions.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/investigator_filter.dart';
 import 'package:arkham_decks/search_filters.dart';
 import 'package:flutter/material.dart';

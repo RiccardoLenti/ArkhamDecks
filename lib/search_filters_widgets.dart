@@ -1,6 +1,6 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
-import 'package:arkham_decks/expansions.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/search_filters.dart';
@@ -445,10 +445,10 @@ class _TraitsSelectorScreenState extends State<TraitsSelectorScreen> {
   }
 }
 
-class ExpansionFilterWidget extends StatelessWidget {
+class PackFilterWidget extends StatelessWidget {
   final PackFilter filter;
 
-  const ExpansionFilterWidget({super.key, required this.filter});
+  const PackFilterWidget({super.key, required this.filter});
 
   @override
   Widget build(BuildContext context) {
@@ -456,7 +456,7 @@ class ExpansionFilterWidget extends StatelessWidget {
       animation: filter,
       builder: (context, _) {
         return FilterBox(
-          title: 'Expansion',
+          title: 'Pack',
           isActive: filter.isActive,
           clear: filter.clear,
           child: Row(
@@ -482,8 +482,7 @@ class ExpansionFilterWidget extends StatelessWidget {
                     () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder:
-                            (_) => ExpansionsSelectorScreen(filter: filter),
+                        builder: (_) => CyclesSelectorScreen(filter: filter),
                       ),
                     ),
               ),
@@ -495,16 +494,15 @@ class ExpansionFilterWidget extends StatelessWidget {
   }
 }
 
-class ExpansionsSelectorScreen extends StatefulWidget {
+class CyclesSelectorScreen extends StatefulWidget {
   final PackFilter filter;
-  const ExpansionsSelectorScreen({super.key, required this.filter});
+  const CyclesSelectorScreen({super.key, required this.filter});
 
   @override
-  State<ExpansionsSelectorScreen> createState() =>
-      _ExpansionsSelectorScreenState();
+  State<CyclesSelectorScreen> createState() => _CyclesSelectorScreenState();
 }
 
-class _ExpansionsSelectorScreenState extends State<ExpansionsSelectorScreen> {
+class _CyclesSelectorScreenState extends State<CyclesSelectorScreen> {
   late final List<Cycle> _cycles;
 
   @override

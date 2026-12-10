@@ -2,7 +2,7 @@ import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_detail_screen.dart';
 import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/database.dart';
-import 'package:arkham_decks/expansions.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/new_deck_setup_screen.dart';
 import 'package:arkham_decks/theme.dart';
@@ -32,19 +32,13 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
     super.dispose();
   }
 
-  //TODO: when the refactoring is finishes change every 'expansion' here into something decent
   Future<void> _loadInvestigators() async {
     final Map<Cycle, List<SimplifiedCard>> res = {};
 
     final db = await DatabaseHelper.instance.db;
 
-    for (final expansion in Cycle.values) {
-      final List<String> packs =
-          (await db.query(
-            'packs',
-            where: 'cycle_code = ?',
-            whereArgs: [expansion.code],
-          )).map((map) => map['code']).toList().cast<String>();
+    for (final cycle in Cycle.values) {
+      final packs = cycle.packs.map((pack) => pack.code).toList();
 
       final List<String> placeholders = List.filled(packs.length, '?');
 
@@ -58,7 +52,7 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
         [...taboo.args, 'investigator', ...packs],
       );
 
-      res[expansion] = maps.map((map) => SimplifiedCard.fromMap(map)).toList();
+      res[cycle] = maps.map((map) => SimplifiedCard.fromMap(map)).toList();
     }
 
     setState(() {
@@ -100,8 +94,7 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
 
   Widget _buildResults() {
     final results = [
-      for (final expansion in Cycle.values)
-        ..._buildInvestigatorsList(expansion),
+      for (final cycle in Cycle.values) ..._buildInvestigatorsList(cycle),
     ];
 
     if (results.isEmpty) {
@@ -116,8 +109,8 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
     return SingleChildScrollView(child: Column(children: results));
   }
 
-  List<SimplifiedCard> _filtered(Cycle expansion) {
-    final investigators = _investigatorMap![expansion]!;
+  List<SimplifiedCard> _filtered(Cycle cycle) {
+    final investigators = _investigatorMap![cycle]!;
     if (_searchText.isEmpty) return investigators;
 
     return investigators
@@ -129,15 +122,15 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
         .toList();
   }
 
-  List<Widget> _buildInvestigatorsList(Cycle expansion) {
-    final investigators = _filtered(expansion);
+  List<Widget> _buildInvestigatorsList(Cycle cycle) {
+    final investigators = _filtered(cycle);
 
     if (investigators.isEmpty) {
       return const [];
     }
 
     return [
-      DividerWithText(text: expansion.name),
+      DividerWithText(text: cycle.name),
       ListView.builder(
         physics: const NeverScrollableScrollPhysics(),
         shrinkWrap: true,

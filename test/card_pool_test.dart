@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:arkham_decks/deck.dart';
-import 'package:arkham_decks/expansions.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/search_filters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';

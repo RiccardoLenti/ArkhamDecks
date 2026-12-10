@@ -1,6 +1,6 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list.dart';
-import 'package:arkham_decks/expansions.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/investigator_filter.dart';
 import 'package:flutter/foundation.dart';
@@ -15,7 +15,7 @@ class SearchFilters extends ChangeNotifier {
   final LevelFilter levelFilter = LevelFilter();
   final CostFilter costFilter = CostFilter();
   final TraitFilter traitFilter = TraitFilter();
-  final PackFilter expansionFilter = PackFilter();
+  final PackFilter packFilter = PackFilter();
   final CardPoolFilter cardPoolFilter = CardPoolFilter();
   late final InvestigatorFilter investigatorFilter;
 
@@ -26,7 +26,7 @@ class SearchFilters extends ChangeNotifier {
     levelFilter,
     costFilter,
     traitFilter,
-    expansionFilter,
+    packFilter,
     cardPoolFilter,
     investigatorFilter,
   ];
@@ -339,11 +339,9 @@ class TraitFilter extends BaseFilter {
   }
 }
 
-// TODO: this was just renamed from Expansion to Cycle temporarily, it's very wonky
 class PackFilter extends BaseFilter {
   final Map<Cycle, List<Pack>> _selectedPacks = {};
 
-  @override
   PackFilter() {
     for (final cycle in Cycle.values) {
       _selectedPacks[cycle] = [];
