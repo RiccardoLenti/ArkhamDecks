@@ -106,6 +106,60 @@ class Deck extends ChangeNotifier {
     'xp_adjustment': _xpAdjustment,
   };
 
+  static Future<void> importArkhamDb(Map<String, dynamic> json) async {
+    final metaText = json['meta'] as String? ?? '';
+    final meta =
+        {
+          ...metaText.isEmpty ? const {} : jsonDecode(metaText) as Map,
+        }.cast<String, dynamic>();
+    final alternateFront = meta.remove('alternate_front') as String?;
+    final alternateBack = meta.remove('alternate_back') as String?;
+    final investigatorCode = json['investigator_code'] as String;
+
+    final db = await DatabaseHelper.instance.db;
+    final investigator = await db.query(
+      'cards',
+      where: 'code = ? AND type_code = ?',
+      whereArgs: [investigatorCode, 'investigator'],
+    );
+    if (investigator.isEmpty) {
+      throw FormatException('Unknown investigator $investigatorCode');
+    }
+
+    await db.transaction((txn) async {
+      final deckId = await txn.insert('decks', {
+        'name': json['name'] as String? ?? 'Imported deck',
+        'investigator_code': investigatorCode,
+        'alternate_front': alternateFront,
+        'alternate_back': alternateBack,
+        'selections': jsonEncode({
+          for (final entry in meta.entries)
+            if (entry.value is String) entry.key: entry.value,
+        }),
+        'xp': json['xp'] as int?,
+        'xp_adjustment': json['xp_adjustment'] as int?,
+      });
+      final batch = txn.batch();
+
+      for (final (slots, side) in [
+        (json['slots'], 0),
+        (json['sideSlots'], 1),
+      ]) {
+        if (slots is! Map) continue;
+        for (final entry in slots.entries) {
+          batch.insert('deck_cards', {
+            'deck_id': deckId,
+            'card_code': entry.key,
+            'count': entry.value,
+            'side_deck': side,
+          });
+        }
+      }
+
+      await batch.commit(noResult: true);
+    });
+  }
+
   static Map<String, int> _slots(Map<String, DeckCard> cards) => {
     for (final deckCard in cards.values.where((deckCard) => deckCard.count > 0))
       deckCard.card.code: deckCard.count,

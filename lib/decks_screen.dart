@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck.dart';
@@ -9,6 +11,7 @@ import 'package:arkham_decks/new_deck_screen.dart';
 import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 class DeckSummary {
@@ -63,6 +66,19 @@ class _DecksScreenState extends State<DecksScreen> {
 
   void _refresh() => setState(() => _decksFuture = fetchDecks());
 
+  Future<void> _importDeck() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    try {
+      await Deck.importArkhamDb(jsonDecode(text) as Map<String, dynamic>);
+      _refresh();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Clipboard holds no ArkhamDB deck: $error')),
+      );
+    }
+  }
+
   List<DeckSummary> _filter(List<DeckSummary> decks) {
     if (_query.isEmpty) {
       return decks;
@@ -82,7 +98,16 @@ class _DecksScreenState extends State<DecksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Decks')),
+      appBar: AppBar(
+        title: Text('Decks'),
+        actions: [
+          IconButton(
+            tooltip: 'Import ArkhamDB JSON from the clipboard',
+            icon: const Icon(Icons.content_paste),
+            onPressed: _importDeck,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // TODO: maybe implement faction filtering
