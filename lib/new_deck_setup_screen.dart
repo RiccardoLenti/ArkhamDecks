@@ -1,6 +1,5 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list_widget.dart';
-import 'package:arkham_decks/card_pool_setup_screen.dart';
 import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck.dart';
@@ -9,19 +8,6 @@ import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
-
-const _tabooLists = <({String code, String version, String date})>[
-  (code: '010', version: '2.5', date: '21 feb 2026'),
-  (code: '009', version: '2.4', date: '11 jul 2025'),
-  (code: '008', version: '2.3', date: '23 oct 2024'),
-  (code: '007', version: '2.2', date: '20 feb 2024'),
-  (code: '006', version: '2.1', date: '30 aug 2023'),
-  (code: '005', version: '2.0', date: '26 aug 2022'),
-  (code: '004', version: '1.9', date: '28 jun 2021'),
-  (code: '003', version: '1.8', date: '15 oct 2020'),
-  (code: '002', version: '1.6', date: '27 sep 2019'),
-  (code: '001', version: '1.5', date: '20 apr 2019'),
-];
 
 class NewDeckSetupScreen extends StatefulWidget {
   final SimplifiedCard investigator;
@@ -57,13 +43,10 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
   late Future<_SetupCards> _cards;
   late final Future<SimplifiedCard?> _parallel = _loadParallel();
   String _cardPool = 'Legacy';
-  String _taboo = 'latest';
   String? _openChoice;
   String? _nameError;
   String _front = 'Standard';
   String _back = 'Standard';
-  bool _tabooOpen = false;
-  bool _saveOnArkhamDb = false;
   bool _creating = false;
   bool _signatures = true;
   bool _advanced = false;
@@ -84,15 +67,6 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
-  }
-
-  String get _tabooLabel {
-    if (_taboo == 'none') return 'None';
-    final list =
-        _taboo == 'latest'
-            ? _tabooLists.first
-            : _tabooLists.firstWhere((list) => list.code == _taboo);
-    return '${list.version} (${list.date})';
   }
 
   Future<SimplifiedCard?> _loadParallel() async {
@@ -180,13 +154,6 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
     );
   }
 
-  void _openCardPool() {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => const CardPoolSetupScreen()),
-    );
-  }
-
   Future<void> _createDeck() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
@@ -253,26 +220,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
       children: [
         _investigatorPreview(cards.investigator),
         _inputPanel(cards.parallel),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.trailing,
-            title: Row(
-              spacing: 8.0,
-              children: [
-                IconManager().getIcon(
-                  "world",
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                Text('Save on ArkhamDB'),
-              ],
-            ),
-            value: _saveOnArkhamDb,
-            onChanged:
-                (value) => setState(() => _saveOnArkhamDb = value ?? false),
-          ),
-        ),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: _signatureBox(
@@ -434,7 +382,6 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
             icon: 'deck',
             title: 'Card pool',
             value: _cardPool,
-            onTap: _openCardPool,
             controls: Row(
               children: [
                 for (final option in ['Legacy', 'Current']) ...[
@@ -452,38 +399,6 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          _settingRow(
-            icon: 'taboo',
-            title: 'Taboo list',
-            value: _tabooLabel,
-            trailing:
-                _tabooOpen
-                    ? Icons.keyboard_arrow_up
-                    : Icons.keyboard_arrow_down,
-            onTap: () => setState(() => _tabooOpen = !_tabooOpen),
-            controls: Row(
-              children: [
-                for (final option in ['None', 'Latest']) ...[
-                  Expanded(
-                    child: _selectionButton(
-                      label: option,
-                      selected: _taboo == option.toLowerCase(),
-                      onTap:
-                          () => setState(() {
-                            _taboo = option.toLowerCase();
-                            _tabooOpen = false;
-                          }),
-                      expand: true,
-                      compact: true,
-                    ),
-                  ),
-                  if (option == 'None') const SizedBox(width: 7),
-                ],
-              ],
-            ),
-          ),
-          if (_tabooOpen) _tabooOptions(),
           if (parallel != null) ...[
             const SizedBox(height: 14),
             _parallelChoice(
@@ -516,9 +431,9 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
   Widget _settingRow({
     String? icon,
     required String title,
-    required VoidCallback onTap,
+    VoidCallback? onTap,
     String? value,
-    IconData trailing = Icons.chevron_right,
+    IconData? trailing,
     Widget? controls,
   }) {
     final colors = Theme.of(context).colorScheme;
@@ -555,11 +470,12 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  if (value != null) ...[
+                  if (value != null)
                     Text(value, style: Theme.of(context).textTheme.bodyMedium),
+                  if (trailing != null) ...[
                     const SizedBox(width: 5),
+                    Icon(trailing, color: colors.onSurfaceVariant),
                   ],
-                  Icon(trailing, color: colors.onSurfaceVariant),
                 ],
               ),
             ),
@@ -570,59 +486,6 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
               child: controls,
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _tabooOptions() {
-    final colors = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Material(
-        color: colors.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: colors.outline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            for (var index = 0; index < _tabooLists.length; index++) ...[
-              InkWell(
-                onTap:
-                    () => setState(() {
-                      _taboo = _tabooLists[index].code;
-                      _tabooOpen = false;
-                    }),
-                child: Container(
-                  color:
-                      _taboo == _tabooLists[index].code
-                          ? colors.primaryContainer
-                          : null,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${_tabooLists[index].version} (${_tabooLists[index].date})',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                      if (_taboo == _tabooLists[index].code)
-                        Icon(Icons.check, size: 18, color: colors.primary),
-                    ],
-                  ),
-                ),
-              ),
-              if (index != _tabooLists.length - 1)
-                Divider(height: 1, color: colors.outlineVariant),
-            ],
-          ],
-        ),
       ),
     );
   }
