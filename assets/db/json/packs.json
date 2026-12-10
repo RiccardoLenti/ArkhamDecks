@@ -515,5 +515,176 @@
         "name": "Stella Clark",
         "position": 5,
         "size": 60
+    },
+    {
+        "chapter": 1,
+        "code": "hoth",
+        "cycle_code": "promotional",
+        "date_release": "2017-10-13",
+        "name": "Hour of the Huntress",
+        "position": 20,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "tdor",
+        "cycle_code": "promotional",
+        "date_release": "2018-02-22",
+        "name": "The Dirge of Reason",
+        "position": 21,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "iotv",
+        "cycle_code": "promotional",
+        "date_release": "2017-12-07",
+        "name": "Ire of the Void",
+        "position": 22,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "tdg",
+        "cycle_code": "promotional",
+        "date_release": "2018-06-07",
+        "name": "The Deep Gate",
+        "position": 23,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "tftbw",
+        "cycle_code": "promotional",
+        "date_release": "2018-04-05",
+        "name": "To Fight the Black Wind",
+        "position": 24,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "bob",
+        "cycle_code": "promotional",
+        "date_release": "2020-06-05",
+        "name": "Blood of Baalshandor",
+        "position": 25,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "dre",
+        "cycle_code": "promotional",
+        "date_release": "2020-11-06",
+        "name": "Dark Revelations",
+        "position": 26,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "rod",
+        "cycle_code": "parallel",
+        "date_release": "2020-05-05",
+        "name": "Read or Die",
+        "position": 1,
+        "size": 7
+    },
+    {
+        "chapter": 1,
+        "code": "aon",
+        "cycle_code": "parallel",
+        "date_release": "2020-08-13",
+        "name": "All or Nothing",
+        "position": 2,
+        "size": 9
+    },
+    {
+        "chapter": 1,
+        "code": "bad",
+        "cycle_code": "parallel",
+        "date_release": "2020-12-03",
+        "name": "Bad Blood",
+        "position": 3,
+        "size": 7
+    },
+    {
+        "chapter": 1,
+        "code": "btb",
+        "cycle_code": "parallel",
+        "date_release": "2021-06-18",
+        "name": "By the Book",
+        "position": 4,
+        "size": 13
+    },
+    {
+        "chapter": 1,
+        "code": "rtr",
+        "cycle_code": "parallel",
+        "date_release": "2021-12-30",
+        "name": "Red Tide Rising",
+        "position": 5,
+        "size": 9
+    },
+    {
+        "chapter": 1,
+        "code": "otr",
+        "cycle_code": "parallel",
+        "date_release": "2023-07-28",
+        "name": "On the Road Again",
+        "position": 6,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "ltr",
+        "cycle_code": "parallel",
+        "date_release": "2023-10-13",
+        "name": "Laid to Rest",
+        "position": 7,
+        "size": 13
+    },
+    {
+        "chapter": 1,
+        "code": "ptr",
+        "cycle_code": "parallel",
+        "date_release": "2023-10-30",
+        "name": "Path of the Righteous",
+        "position": 8,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "rop",
+        "cycle_code": "parallel",
+        "date_release": "2024-01-01",
+        "name": "Relics of the Past",
+        "position": 9,
+        "size": 16
+    },
+    {
+        "chapter": 1,
+        "code": "hfa",
+        "cycle_code": "parallel",
+        "date_release": "2024-03-21",
+        "name": "Hunting for Answers",
+        "position": 10,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "pap",
+        "cycle_code": "parallel",
+        "date_release": "2024-08-07",
+        "name": "Pistols and Pearls",
+        "position": 11,
+        "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "aof",
+        "cycle_code": "parallel",
+        "date_release": "2024-10-30",
+        "name": "Aura of Faith",
+        "position": 12,
+        "size": 3
     }
 ]

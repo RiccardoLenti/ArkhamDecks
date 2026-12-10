@@ -569,7 +569,7 @@ class InvestigatorThumb extends StatelessWidget {
         borderRadius: BorderRadius.circular(5.0),
         border: Border.all(
           color: AppColors.factions[faction]!.dark,
-          width: 1.0,
+          width: 1.5,
         ),
       ),
       child: ClipRRect(
@@ -636,7 +636,7 @@ class InvestigatorStats extends StatelessWidget {
   }
 }
 
-//TODO: add texture
+// TODO: add texture
 // TODO: move this in a widgets.dart file with custom widgets
 class BoxBorder extends StatelessWidget {
   final Widget child;

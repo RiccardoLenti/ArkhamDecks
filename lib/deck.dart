@@ -63,11 +63,34 @@ class Deck extends ChangeNotifier {
   late final List<String> requiredCodes =
       requiredCards(deckRequirements).expand((codes) => codes).toList();
 
+  static Set<String> initialSignatureCodes(
+    String deckRequirements, {
+    bool standardSignatures = true,
+    bool advancedSignatures = false,
+    bool replacementSignatures = false,
+  }) =>
+      requiredCards(deckRequirements)
+          .expand(
+            (group) => [
+              if (advancedSignatures &&
+                  group.any((code) => code.startsWith('90')))
+                ...group.where((code) => code.startsWith('90'))
+              else if (standardSignatures)
+                group.first,
+              if (replacementSignatures)
+                ...group.where((code) => code.startsWith('98')),
+            ],
+          )
+          .toSet();
+
   static Future<void> initInDb(
     String name,
     SimplifiedCard investigator,
-    Map<String, String> selections,
-  ) async {
+    Map<String, String> selections, {
+    bool standardSignatures = true,
+    bool advancedSignatures = false,
+    bool replacementSignatures = false,
+  }) async {
     final db = await DatabaseHelper.instance.db;
     final taboo = TabooClause.active();
     final deckRequirements =
@@ -80,8 +103,12 @@ class Deck extends ChangeNotifier {
             as String;
     final parts = deckRequirements.split(',').map((s) => s.trim());
     int size = 0;
-    final codes =
-        requiredCards(deckRequirements).map((codes) => codes.first).toSet();
+    final codes = initialSignatureCodes(
+      deckRequirements,
+      standardSignatures: standardSignatures,
+      advancedSignatures: advancedSignatures,
+      replacementSignatures: replacementSignatures,
+    );
     final limits = await db.rawQuery(
       'SELECT card_simplified.code, '
       '${taboo.resolve('deck_limit', 'card_simplified')} '
@@ -318,16 +345,20 @@ class Deck extends ChangeNotifier {
       [...taboo.args, 'basicweakness', _randomBasicWeakness],
     );
 
-    final candidates = rows
-        .map(SimplifiedCard.fromMap)
-        .where(_limitFilter.allows)
-        .expand((card) => List.filled(
-              (card.deckLimit - lookup(card, side: false).count -
-                      lookup(card, side: true).count)
-                  .clamp(0, card.deckLimit),
-              card,
-            ))
-        .toList();
+    final candidates =
+        rows
+            .map(SimplifiedCard.fromMap)
+            .where(_limitFilter.allows)
+            .expand(
+              (card) => List.filled(
+                (card.deckLimit -
+                        lookup(card, side: false).count -
+                        lookup(card, side: true).count)
+                    .clamp(0, card.deckLimit),
+                card,
+              ),
+            )
+            .toList();
     if (candidates.isEmpty) return null;
 
     final chosen = candidates[Random().nextInt(candidates.length)];
@@ -382,12 +413,13 @@ class Deck extends ChangeNotifier {
       return false;
     }
 
-    final required =
-        held.first.card.code == _occultEvidence
-            ? (_size - 20) ~/ 10
-            : held.first.card.deckLimit;
-
-    return held.fold(0, (acc, deckCard) => acc + deckCard.count) == required;
+    return held.every(
+      (deckCard) =>
+          deckCard.count ==
+          (deckCard.card.code == _occultEvidence
+              ? (_size - 20) ~/ 10
+              : deckCard.card.deckLimit),
+    );
   }
 
   bool get _hasTooManyCopies => [

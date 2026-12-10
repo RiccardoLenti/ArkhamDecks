@@ -76,5 +76,17 @@
         "name": "Investigator Starter Decks",
         "position": 60,
         "size": 20
+    },
+    {
+        "code": "promotional",
+        "name": "Promotional",
+        "position": 80,
+        "size": 20
+    },
+    {
+        "code": "parallel",
+        "name": "Parallel",
+        "position": 90,
+        "size": 20
     }
 ]
