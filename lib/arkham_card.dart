@@ -123,7 +123,6 @@ class ArkhamCard extends SimplifiedCard {
   final List<String> additionalCards;
   final List<int?> commitSkills;
   final List<Printing>? printings;
-  final Taboo? taboo;
 
   ArkhamCard({
     required super.code,
@@ -156,7 +155,7 @@ class ArkhamCard extends SimplifiedCard {
     this.printings,
     this.backText,
     this.backFlavor,
-    this.taboo,
+    super.taboo,
   }) : customizationText = customizationText ?? const [],
        additionalCards = additionalCards ?? const [],
        enemyDamage = enemyDamage ?? 0,

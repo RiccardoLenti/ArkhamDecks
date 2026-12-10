@@ -32,7 +32,7 @@ class _CardsScreenState extends State<CardsScreen> {
   void initState() {
     super.initState();
     _searchFilters = widget.searchFilters;
-    _searchFilters.addListener(_onFiltersChanged);
+    _searchFilters.addListener(_updateCards);
     _searchController = TextEditingController(text: _searchFilters.searchText);
     _updateCards();
   }
@@ -40,13 +40,8 @@ class _CardsScreenState extends State<CardsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
-    _searchFilters.removeListener(_onFiltersChanged);
+    _searchFilters.removeListener(_updateCards);
     super.dispose();
-  }
-
-  //TODO: this used to make sense, now it's just an alias for a function, it can be removed
-  void _onFiltersChanged() {
-    _updateCards();
   }
 
   Future<void> _updateCards() async {

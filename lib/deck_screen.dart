@@ -408,6 +408,7 @@ class _DeckScreenState extends State<DeckScreen> {
 
                       setState(() => _isDeckDeleted = true);
 
+                      if (!context.mounted) return;
                       Navigator.pop(context);
                       Navigator.pop(context);
                     },
@@ -466,6 +467,7 @@ class _DeckScreenState extends State<DeckScreen> {
 
                         await deck.updateName(newName);
 
+                        if (!context.mounted) return;
                         Navigator.pop(context);
                       },
                       label: const Text('Confirm'),

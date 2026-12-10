@@ -143,7 +143,7 @@ class _SectionHeader extends StatelessWidget {
   final String name;
   final List<String>? slots;
 
-  const _SectionHeader({super.key, required this.name, this.slots});
+  const _SectionHeader({required this.name, this.slots});
 
   @override
   Widget build(BuildContext context) {

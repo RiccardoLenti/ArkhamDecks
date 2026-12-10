@@ -44,7 +44,8 @@ class IconManager {
       width: size,
       height: size,
       fit: BoxFit.contain,
-      color: color,
+      colorFilter:
+          color == null ? null : ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
 }
