@@ -79,6 +79,26 @@ class Deck extends ChangeNotifier {
               .toList()
           : const [];
 
+  Map<String, dynamic> toArkhamDb() => {
+    'name': name,
+    'investigator_code': investigator.code,
+    'slots': _slots(_main),
+    'sideSlots': _slots(_side),
+    'meta': jsonEncode({
+      ..._selections,
+      if (alternateFront != null) 'alternate_front': alternateFront,
+      if (alternateBack != null) 'alternate_back': alternateBack,
+    }),
+    'taboo_id': int.tryParse(TabooClause.active().list ?? ''),
+    'xp': xp,
+    'xp_adjustment': _xpAdjustment,
+  };
+
+  static Map<String, int> _slots(Map<String, DeckCard> cards) => {
+    for (final deckCard in cards.values.where((deckCard) => deckCard.count > 0))
+      deckCard.card.code: deckCard.count,
+  };
+
   Future<void> updateCardPool(String? cardPool) async {
     _cardPool = cardPool;
     notifyListeners();

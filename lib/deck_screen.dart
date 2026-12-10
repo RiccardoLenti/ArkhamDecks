@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/card_view.dart';
@@ -11,6 +13,7 @@ import 'package:arkham_decks/search_filters.dart';
 import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart' hide BoxBorder;
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 class DeckScreen extends StatefulWidget {
@@ -147,6 +150,10 @@ class _DeckScreenState extends State<DeckScreen> {
                                 child: Text('Current'),
                               ),
                             ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.share),
+                        onPressed: () => _copyDeck(context, deck),
                       ),
                       IconButton(
                         icon: Icon(Icons.edit),
@@ -399,6 +406,15 @@ class _DeckScreenState extends State<DeckScreen> {
               },
             ),
           ),
+    );
+  }
+
+  Future<void> _copyDeck(BuildContext context, Deck deck) async {
+    await Clipboard.setData(ClipboardData(text: jsonEncode(deck.toArkhamDb())));
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Deck copied as ArkhamDB JSON')),
     );
   }
 
