@@ -301,6 +301,7 @@ class TabooClause {
     ..._printedColumns,
   ];
 
+  static Map<String, String> _lists = const {};
   static String? _active;
 
   final String? list;
@@ -309,8 +310,17 @@ class TabooClause {
 
   TabooClause.active() : list = _active;
 
-  static void initValues(List<Map<String, dynamic>> rows) =>
-      _active = rows.map((row) => row['code'] as String).lastOrNull;
+  static Map<String, String> get lists => _lists;
+
+  static void initValues(List<Map<String, dynamic>> rows) {
+    _lists = {
+      for (final row in rows)
+        row['code'] as String: row['date_start'] as String,
+    };
+    _active = _lists.keys.lastOrNull;
+  }
+
+  static void select(String? list) => _active = list;
 
   List<Object?> get args => [list];
 

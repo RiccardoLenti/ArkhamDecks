@@ -2,6 +2,8 @@ import 'package:arkham_decks/cards_screen.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/decks_screen.dart';
 import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/settings.dart';
+import 'package:arkham_decks/settings_screen.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/services.dart';
 import 'icon_manager.dart';
@@ -46,14 +48,35 @@ class _MainScreenState extends State<MainScreen> {
   final _navigatorKeys = [
     GlobalKey<NavigatorState>(),
     GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
   ];
 
   final SearchFilters _searchFilters = SearchFilters();
+  String _taboo = Settings.instance.taboo;
+
+  @override
+  void initState() {
+    super.initState();
+    Settings.instance.addListener(_onSettingsChanged);
+  }
 
   @override
   void dispose() {
+    Settings.instance.removeListener(_onSettingsChanged);
     _searchFilters.dispose();
     super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (Settings.instance.taboo == _taboo) {
+      return;
+    }
+
+    _taboo = Settings.instance.taboo;
+    for (final key in _navigatorKeys) {
+      key.currentState?.popUntil((route) => route.isFirst);
+    }
+    _searchFilters.refresh();
   }
 
   @override
@@ -87,6 +110,12 @@ class _MainScreenState extends State<MainScreen> {
               onGenerateRoute:
                   (_) => MaterialPageRoute(builder: (_) => const DecksScreen()),
             ),
+            Navigator(
+              key: _navigatorKeys[2],
+              onGenerateRoute:
+                  (_) =>
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
           ],
         ),
 
@@ -103,6 +132,10 @@ class _MainScreenState extends State<MainScreen> {
               label: 'Cards',
             ),
             NavigationDestination(icon: Icon(Icons.book), label: 'Decks'),
+            NavigationDestination(
+              icon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
           ],
 
           height: 60.0,

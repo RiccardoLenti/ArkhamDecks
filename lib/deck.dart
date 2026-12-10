@@ -28,7 +28,6 @@ class Deck extends ChangeNotifier {
   final ArkhamCard investigator;
   final String deckOptions;
   final String deckRequirements;
-  int _size;
   Map<String, String> _selections;
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
@@ -39,17 +38,33 @@ class Deck extends ChangeNotifier {
     required this.investigator,
     required this.deckOptions,
     required this.deckRequirements,
-    required int size,
     Map<String, String> selections = const {},
   }) : _name = name,
-       _size = size,
        _selections = selections;
 
   String get name => _name;
-  int get size => _size;
   Map<String, String> get selections => _selections;
 
   late final List<DeckChoice> choices = DeckChoice.parse(deckOptions);
+
+  late final int _requiredSize = requiredSize(deckRequirements);
+
+  late final bool _hasSizeChoice = choices.any(
+    (choice) => choice.kind == ChoiceKind.deckSize,
+  );
+
+  int get size =>
+      (_hasSizeChoice ? int.tryParse(_selections[deckSizeKey] ?? '') : null) ??
+      _requiredSize;
+
+  static int requiredSize(String deckRequirements) =>
+      deckRequirements
+          .split(',')
+          .map((part) => part.trim())
+          .where((part) => part.startsWith('size:'))
+          .map((part) => int.parse(part.substring(5)))
+          .firstOrNull ??
+      0;
 
   static Iterable<List<String>> requiredCards(String deckRequirements) =>
       deckRequirements
@@ -99,8 +114,6 @@ class Deck extends ChangeNotifier {
               [...taboo.args, investigator.code],
             )).first['deck_requirements']
             as String;
-    final parts = deckRequirements.split(',').map((s) => s.trim());
-    int size = 0;
     final codes = initialSignatureCodes(
       deckRequirements,
       standardSignatures: standardSignatures,
@@ -120,13 +133,9 @@ class Deck extends ChangeNotifier {
       for (final row in limits) row['code'] as String: row['deck_limit'] as int,
     };
 
-    for (final part in parts) {
-      if (part.startsWith('size:')) {
-        size = int.parse(part.substring(5));
-      }
-    }
-
-    size = int.tryParse(selections[deckSizeKey] ?? '') ?? size;
+    final size =
+        int.tryParse(selections[deckSizeKey] ?? '') ??
+        requiredSize(deckRequirements);
 
     if (cards.containsKey(_occultEvidence)) {
       cards[_occultEvidence] = (size - 20) ~/ 10;
@@ -135,7 +144,6 @@ class Deck extends ChangeNotifier {
     final deckId = await db.insert('decks', {
       'name': name,
       'investigator_code': investigator.code,
-      'size': size,
       'selections': jsonEncode(selections),
     });
 
@@ -166,10 +174,9 @@ class Deck extends ChangeNotifier {
 
   Future<void> updateSelections(Map<String, String> selections) async {
     _selections = selections;
-    _size = int.tryParse(selections[deckSizeKey] ?? '') ?? _size;
 
     final occultEvidence = _main[_occultEvidence];
-    occultEvidence?.count = (_size - 20) ~/ 10;
+    occultEvidence?.count = (size - 20) ~/ 10;
 
     _limitFilter.setSelections(selections);
     _cachedLimitCounts = null;
@@ -178,7 +185,7 @@ class Deck extends ChangeNotifier {
     final db = await DatabaseHelper.instance.db;
     await db.update(
       'decks',
-      {'selections': jsonEncode(selections), 'size': _size},
+      {'selections': jsonEncode(selections)},
       where: 'id = ?',
       whereArgs: [id],
     );
@@ -214,7 +221,6 @@ class Deck extends ChangeNotifier {
       name: map['deck_name'],
       deckOptions: map['investigator_deck_options'],
       deckRequirements: map['investigator_deck_requirements'],
-      size: map['size'],
       selections: decodeSelections(map['selections']),
       investigator: ArkhamCard.fromMap(map),
     );
@@ -412,7 +418,7 @@ class Deck extends ChangeNotifier {
       (deckCard) =>
           deckCard.count ==
           (deckCard.card.code == _occultEvidence
-              ? (_size - 20) ~/ 10
+              ? (size - 20) ~/ 10
               : deckCard.card.deckLimit),
     );
   }
@@ -462,9 +468,9 @@ class Deck extends ChangeNotifier {
       return _limitError;
     } else if (_atLeastError != null) {
       return _atLeastError;
-    } else if (nonExtraCardsCount > _size + _deckSizeModifier) {
+    } else if (nonExtraCardsCount > size + _deckSizeModifier) {
       return DeckError.tooManyCards;
-    } else if (nonExtraCardsCount < _size + _deckSizeModifier) {
+    } else if (nonExtraCardsCount < size + _deckSizeModifier) {
       return DeckError.notEnoughCards;
     }
 

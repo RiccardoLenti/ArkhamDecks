@@ -6,6 +6,7 @@ import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/new_deck_screen.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -47,13 +48,17 @@ class _DecksScreenState extends State<DecksScreen> {
   void initState() {
     super.initState();
     _decksFuture = fetchDecks();
+    Settings.instance.addListener(_refresh);
   }
 
   @override
   void dispose() {
+    Settings.instance.removeListener(_refresh);
     _searchController.dispose();
     super.dispose();
   }
+
+  void _refresh() => setState(() => _decksFuture = fetchDecks());
 
   List<DeckSummary> _filter(List<DeckSummary> decks) {
     if (_query.isEmpty) {
@@ -157,7 +162,7 @@ class _DecksScreenState extends State<DecksScreen> {
     final exceptional = taboo.value('exceptional', 'cards', as: 'card_taboo');
 
     final rows = await db.rawQuery(
-      '''SELECT decks.id, decks.name AS deck_name, decks.size AS size,
+      '''SELECT decks.id, decks.name AS deck_name,
       decks.selections AS selections,
       investigator.*,
       ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},

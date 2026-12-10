@@ -50,8 +50,8 @@ void main() {
 
     final db = await DatabaseHelper.open(directory.path, bundled);
 
-    expect(await db.rawQuery('SELECT id, name, size FROM decks'), [
-      {'id': 7, 'name': 'Roland', 'size': 30},
+    expect(await db.rawQuery('SELECT id, name, selections FROM decks'), [
+      {'id': 7, 'name': 'Roland', 'selections': '{}'},
     ]);
     expect(
       await db.rawQuery(
@@ -67,7 +67,7 @@ void main() {
 
   test('decks survive a new bundled card db', () async {
     var db = await DatabaseHelper.open(directory.path, bundled);
-    await db.insert('decks', {'name': 'Agnes', 'size': 30});
+    await db.insert('decks', {'name': 'Agnes'});
     await db.close();
 
     final newer = ByteData.sublistView(

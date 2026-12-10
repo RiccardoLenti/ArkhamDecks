@@ -11,6 +11,7 @@ class InvestigatorFilter extends BaseFilter {
   final Map<String, OptionConstraint> _constraints;
   Map<String, String> _selections;
   List<String> _extraOptions = const [];
+  bool _relaxed = false;
   List<Map<String, dynamic>>? _cachedOptions;
   List<Map<String, dynamic>>? _cachedCountedOptions;
   List<DeckLimit?>? _cachedLimits;
@@ -62,6 +63,15 @@ class InvestigatorFilter extends BaseFilter {
     notifyListeners();
   }
 
+  void setRelaxed(bool relaxed) {
+    if (_relaxed == relaxed) {
+      return;
+    }
+
+    _relaxed = relaxed;
+    notifyListeners();
+  }
+
   @override
   SqlClause get whereClause {
     final List<String> allowed = [], forbidden = [];
@@ -76,7 +86,13 @@ class InvestigatorFilter extends BaseFilter {
     allowed.add('(subtype_code = ?)');
     allowedArgs.add(Subtype.basicWeakness.name);
 
-    for (final option in _options) {
+    if (_relaxed) {
+      allowed.add(
+        "(subtype_code IS NULL AND type_code IN ('asset', 'event', 'skill'))",
+      );
+    }
+
+    for (final option in _relaxed ? const <Map<String, dynamic>>[] : _options) {
       // ancestral knowledge
       if (option['virtual'] == true) {
         continue;

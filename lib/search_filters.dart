@@ -63,6 +63,8 @@ class SearchFilters extends ChangeNotifier {
     }
   }
 
+  void refresh() => notifyListeners();
+
   void updateSearchText(String text) {
     _searchText = text.trim();
     notifyListeners();

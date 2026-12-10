@@ -1,5 +1,6 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/expansions.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'dart:io';
@@ -17,7 +18,6 @@ class DatabaseHelper {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       investigator_code TEXT,
-      size INT NOT NULL,
       selections TEXT
     )''',
     '''CREATE TABLE deck_cards (
@@ -28,6 +28,7 @@ class DatabaseHelper {
       FOREIGN KEY(deck_id) REFERENCES decks(id),
       PRIMARY KEY(deck_id, card_code, side_deck)
     )''',
+    'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
   ];
 
   DatabaseHelper._instance();
@@ -78,6 +79,7 @@ class DatabaseHelper {
     Cycle.initValues(cycles, packs);
 
     TabooClause.initValues(await db.query('taboos', orderBy: 'code'));
+    Settings.instance.initValues(await db.query('settings'));
 
     return db;
   }
@@ -150,7 +152,6 @@ class DatabaseHelper {
         'id',
         'name',
         'investigator_code',
-        'size',
         'selections',
       ].where(legacyColumns.contains).join(', ');
 

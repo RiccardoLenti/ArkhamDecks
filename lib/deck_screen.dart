@@ -9,6 +9,7 @@ import 'package:arkham_decks/deck_choices.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart' hide BoxBorder;
 import 'package:provider/provider.dart';
@@ -40,6 +41,7 @@ class _DeckScreenState extends State<DeckScreen> {
     );
     _deckFuture = widget.deck.fetchCards().then(_syncFilters);
     widget.deck.addListener(_syncFilters);
+    Settings.instance.addListener(_syncFilters);
   }
 
   // TODO: re-queries the whole card list whenever a card with deck options is
@@ -47,11 +49,14 @@ class _DeckScreenState extends State<DeckScreen> {
   void _syncFilters([_]) =>
       _searchFilters.investigatorFilter
         ..setSelections(widget.deck.selections)
-        ..setExtraOptions(widget.deck.extraDeckOptions);
+        ..setExtraOptions(widget.deck.extraDeckOptions)
+        ..setRelaxed(Settings.instance.relaxedPool);
 
   @override
   void dispose() {
     widget.deck.removeListener(_syncFilters);
+    Settings.instance.removeListener(_syncFilters);
+    _searchFilters.dispose();
     _scrollController.dispose();
     super.dispose();
   }

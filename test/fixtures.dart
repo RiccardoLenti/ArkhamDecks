@@ -107,7 +107,6 @@ Deck testDeck(
   }),
   deckOptions: deckOptions,
   deckRequirements: deckRequirements ?? 'size:$size',
-  size: size,
   selections: selections,
 );
 

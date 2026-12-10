@@ -156,7 +156,7 @@ void main() {
 
     await expectLater(
       db.rawQuery(
-        '''SELECT decks.id, decks.name AS deck_name, decks.size AS size,
+        '''SELECT decks.id, decks.name AS deck_name,
       decks.selections AS selections,
       investigator.*,
       ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},
