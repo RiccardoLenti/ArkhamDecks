@@ -66,6 +66,12 @@
         "size": 2
     },
     {
+        "code": "core_ch2",
+        "name": "Core (2026)",
+        "position": 12,
+        "size": 1
+    },
+    {
         "code": "return",
         "name": "Return to...",
         "position": 50,
@@ -75,6 +81,12 @@
         "code": "investigator",
         "name": "Investigator Starter Decks",
         "position": 60,
+        "size": 20
+    },
+    {
+        "code": "investigator_decks_ch2",
+        "name": "Investigator Decks",
+        "position": 61,
         "size": 20
     },
     {

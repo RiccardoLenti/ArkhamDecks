@@ -6,7 +6,8 @@
         "date_release": "2016-11-10",
         "name": "Core Set",
         "position": 1,
-        "size": 184
+        "size": 184,
+        "chapter": 1
     },
     {
         "cgdb_id": 1,
@@ -15,7 +16,8 @@
         "date_release": "2020-10-01",
         "name": "Revised Core Set",
         "position": 2,
-        "size": 195
+        "size": 195,
+        "chapter": 1
     },
     {
         "cgdb_id": 2,
@@ -24,7 +26,8 @@
         "date_release": "2017-01-12",
         "name": "The Dunwich Legacy",
         "position": 1,
-        "size": 104
+        "size": 104,
+        "chapter": 1
     },
     {
         "cgdb_id": 3,
@@ -33,7 +36,8 @@
         "date_release": "2017-02-16",
         "name": "The Miskatonic Museum",
         "position": 2,
-        "size": 42
+        "size": 42,
+        "chapter": 1
     },
     {
         "cgdb_id": 4,
@@ -42,7 +46,8 @@
         "date_release": "2017-03-16",
         "name": "The Essex County Express",
         "position": 3,
-        "size": 37
+        "size": 37,
+        "chapter": 1
     },
     {
         "cgdb_id": 5,
@@ -51,7 +56,8 @@
         "date_release": "2017-04-13",
         "name": "Blood on the Altar",
         "position": 4,
-        "size": 41
+        "size": 41,
+        "chapter": 1
     },
     {
         "cgdb_id": 6,
@@ -60,7 +66,8 @@
         "date_release": "2017-05-11",
         "name": "Undimensioned and Unseen",
         "position": 5,
-        "size": 35
+        "size": 35,
+        "chapter": 1
     },
     {
         "cgdb_id": 7,
@@ -69,7 +76,8 @@
         "date_release": "2017-06-08",
         "name": "Where Doom Awaits",
         "position": 6,
-        "size": 39
+        "size": 39,
+        "chapter": 1
     },
     {
         "cgdb_id": 8,
@@ -78,7 +86,8 @@
         "date_release": "2017-07-06",
         "name": "Lost in Time and Space",
         "position": 7,
-        "size": 35
+        "size": 35,
+        "chapter": 1
     },
     {
         "cgdb_id": 11,
@@ -87,7 +96,8 @@
         "date_release": "2017-09-14",
         "name": "The Path to Carcosa",
         "position": 1,
-        "size": 110
+        "size": 110,
+        "chapter": 1
     },
     {
         "cgdb_id": 12,
@@ -96,7 +106,8 @@
         "date_release": "2017-10-26",
         "name": "Echoes of the Past",
         "position": 2,
-        "size": 41
+        "size": 41,
+        "chapter": 1
     },
     {
         "cgdb_id": 13,
@@ -105,7 +116,8 @@
         "date_release": "2017-11-24",
         "name": "The Unspeakable Oath",
         "position": 3,
-        "size": 43
+        "size": 43,
+        "chapter": 1
     },
     {
         "cgdb_id": 14,
@@ -114,7 +126,8 @@
         "date_release": "2017-12-21",
         "name": "A Phantom of Truth",
         "position": 4,
-        "size": 39
+        "size": 39,
+        "chapter": 1
     },
     {
         "cgdb_id": 15,
@@ -123,7 +136,8 @@
         "date_release": "2018-01-25",
         "name": "The Pallid Mask",
         "position": 5,
-        "size": 35
+        "size": 35,
+        "chapter": 1
     },
     {
         "cgdb_id": 16,
@@ -132,7 +146,8 @@
         "date_release": "2018-02-22",
         "name": "Black Stars Rise",
         "position": 6,
-        "size": 43
+        "size": 43,
+        "chapter": 1
     },
     {
         "cgdb_id": 17,
@@ -141,7 +156,8 @@
         "date_release": "2018-03-22",
         "name": "Dim Carcosa",
         "position": 7,
-        "size": 45
+        "size": 45,
+        "chapter": 1
     },
     {
         "cgdb_id": 19,
@@ -150,7 +166,8 @@
         "date_release": "2018-05-10",
         "name": "The Forgotten Age",
         "position": 1,
-        "size": 102
+        "size": 102,
+        "chapter": 1
     },
     {
         "cgdb_id": 20,
@@ -159,7 +176,8 @@
         "date_release": "2018-06-14",
         "name": "Threads of Fate",
         "position": 2,
-        "size": 47
+        "size": 47,
+        "chapter": 1
     },
     {
         "cgdb_id": 21,
@@ -168,7 +186,8 @@
         "date_release": "2018-07-19",
         "name": "The Boundary Beyond",
         "position": 3,
-        "size": 43
+        "size": 43,
+        "chapter": 1
     },
     {
         "cgdb_id": 22,
@@ -177,7 +196,8 @@
         "date_release": "2018-08-16",
         "name": "Heart of the Elders",
         "position": 4,
-        "size": 38
+        "size": 38,
+        "chapter": 1
     },
     {
         "cgdb_id": 23,
@@ -186,7 +206,8 @@
         "date_release": "2018-09-13",
         "name": "The City of Archives",
         "position": 5,
-        "size": 36
+        "size": 36,
+        "chapter": 1
     },
     {
         "cgdb_id": 24,
@@ -195,7 +216,8 @@
         "date_release": "2018-10-11",
         "name": "The Depths of Yoth",
         "position": 6,
-        "size": 39
+        "size": 39,
+        "chapter": 1
     },
     {
         "cgdb_id": 25,
@@ -204,7 +226,8 @@
         "date_release": "2018-11-15",
         "name": "Shattered Aeons",
         "position": 7,
-        "size": 46
+        "size": 46,
+        "chapter": 1
     },
     {
         "cgdb_id": 29,
@@ -213,7 +236,8 @@
         "date_release": "2019-01-31",
         "name": "The Circle Undone",
         "position": 1,
-        "size": 109
+        "size": 109,
+        "chapter": 1
     },
     {
         "cgdb_id": 30,
@@ -222,7 +246,8 @@
         "date_release": "2019-03-14",
         "name": "The Secret Name",
         "position": 2,
-        "size": 42
+        "size": 42,
+        "chapter": 1
     },
     {
         "cgdb_id": 31,
@@ -231,7 +256,8 @@
         "date_release": "2019-04-04",
         "name": "The Wages of Sin",
         "position": 3,
-        "size": 40
+        "size": 40,
+        "chapter": 1
     },
     {
         "cgdb_id": 32,
@@ -240,7 +266,8 @@
         "date_release": "2019-05-02",
         "name": "For the Greater Good",
         "position": 4,
-        "size": 43
+        "size": 43,
+        "chapter": 1
     },
     {
         "cgdb_id": 33,
@@ -249,7 +276,8 @@
         "date_release": "2019-06-06",
         "name": "Union and Disillusion",
         "position": 5,
-        "size": 44
+        "size": 44,
+        "chapter": 1
     },
     {
         "cgdb_id": 34,
@@ -258,7 +286,8 @@
         "date_release": "2019-07-05",
         "name": "In the Clutches of Chaos",
         "position": 6,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 35,
@@ -267,7 +296,8 @@
         "date_release": "2019-07-26",
         "name": "Before the Black Throne",
         "position": 7,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 37,
@@ -276,7 +306,8 @@
         "date_release": "2019-09-27",
         "name": "The Dream-Eaters",
         "position": 1,
-        "size": 109
+        "size": 109,
+        "chapter": 1
     },
     {
         "cgdb_id": 39,
@@ -285,7 +316,8 @@
         "date_release": "2019-11-15",
         "name": "The Search for Kadath",
         "position": 2,
-        "size": 45
+        "size": 45,
+        "chapter": 1
     },
     {
         "cgdb_id": 40,
@@ -294,7 +326,8 @@
         "date_release": "2019-12-13",
         "name": "A Thousand Shapes of Horror",
         "position": 3,
-        "size": 40
+        "size": 40,
+        "chapter": 1
     },
     {
         "cgdb_id": 41,
@@ -303,7 +336,8 @@
         "date_release": "2020-01-10",
         "name": "Dark Side of the Moon",
         "position": 4,
-        "size": 39
+        "size": 39,
+        "chapter": 1
     },
     {
         "cgdb_id": 42,
@@ -312,7 +346,8 @@
         "date_release": "2020-02-07",
         "name": "Point of No Return",
         "position": 5,
-        "size": 42
+        "size": 42,
+        "chapter": 1
     },
     {
         "cgdb_id": 43,
@@ -321,7 +356,8 @@
         "date_release": "2020-03-06",
         "name": "Where the Gods Dwell",
         "position": 6,
-        "size": 47
+        "size": 47,
+        "chapter": 1
     },
     {
         "cgdb_id": 44,
@@ -330,7 +366,8 @@
         "date_release": "2020-06-05",
         "name": "Weaver of the Cosmos",
         "position": 7,
-        "size": 32
+        "size": 32,
+        "chapter": 1
     },
     {
         "cgdb_id": 52,
@@ -339,7 +376,8 @@
         "date_release": "2020-10-02",
         "name": "The Innsmouth Conspiracy",
         "position": 1,
-        "size": 108
+        "size": 108,
+        "chapter": 1
     },
     {
         "cgdb_id": 53,
@@ -348,7 +386,8 @@
         "date_release": "2020-11-06",
         "name": "In Too Deep",
         "position": 2,
-        "size": 44
+        "size": 44,
+        "chapter": 1
     },
     {
         "cgdb_id": 54,
@@ -357,7 +396,8 @@
         "date_release": "2020-12-04",
         "name": "Devil Reef",
         "position": 3,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 55,
@@ -366,7 +406,8 @@
         "date_release": "2021-01-08",
         "name": "Horror in High Gear",
         "position": 4,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 56,
@@ -375,7 +416,8 @@
         "date_release": "2021-02-19",
         "name": "A Light in the Fog",
         "position": 5,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 57,
@@ -384,7 +426,8 @@
         "date_release": "2021-03-19",
         "name": "The Lair of Dagon",
         "position": 6,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 58,
@@ -393,7 +436,8 @@
         "date_release": "2021-05-21",
         "name": "Into the Maelstrom",
         "position": 7,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "code": "eoep",
@@ -401,7 +445,8 @@
         "date_release": "2021-09-10",
         "name": "Edge of the Earth Investigator Expansion",
         "position": 1,
-        "size": 300
+        "size": 300,
+        "chapter": 1
     },
     {
         "code": "tskp",
@@ -409,7 +454,8 @@
         "date_release": "2022-09-30",
         "name": "The Scarlet Keys Investigator Expansion",
         "position": 1,
-        "size": 300
+        "size": 300,
+        "chapter": 1
     },
     {
         "code": "fhvp",
@@ -417,7 +463,8 @@
         "date_release": "2023-02-16",
         "name": "The Feast of Hemlock Vale Investigator Expansion",
         "position": 1,
-        "size": 300
+        "size": 300,
+        "chapter": 1
     },
     {
         "code": "tdcp",
@@ -425,7 +472,8 @@
         "date_release": "2025-02-07",
         "name": "The Drowned City Investigator Expansion",
         "position": 1,
-        "size": 300
+        "size": 300,
+        "chapter": 1
     },
     {
         "cgdb_id": 26,
@@ -434,7 +482,8 @@
         "date_release": "2018-06-28",
         "name": "Return to the Night of the Zealot",
         "position": 1,
-        "size": 48
+        "size": 48,
+        "chapter": 1
     },
     {
         "cgdb_id": 28,
@@ -443,7 +492,8 @@
         "date_release": "2019-01-10",
         "name": "Return to the Dunwich Legacy",
         "position": 2,
-        "size": 73
+        "size": 73,
+        "chapter": 1
     },
     {
         "cgdb_id": 36,
@@ -452,7 +502,8 @@
         "date_release": "2019-09-06",
         "name": "Return to the Path to Carcosa",
         "position": 3,
-        "size": 78
+        "size": 78,
+        "chapter": 1
     },
     {
         "cgdb_id": 46,
@@ -461,7 +512,8 @@
         "date_release": "2020-08-07",
         "name": "Return to the Forgotten Age",
         "position": 4,
-        "size": 80
+        "size": 80,
+        "chapter": 1
     },
     {
         "code": "rttcu",
@@ -469,7 +521,8 @@
         "date_release": "2021-06-24",
         "name": "Return to the Circle Undone",
         "position": 5,
-        "size": 80
+        "size": 80,
+        "chapter": 1
     },
     {
         "cgdb_id": 47,
@@ -478,7 +531,8 @@
         "date_release": "2020-08-28",
         "name": "Nathaniel Cho",
         "position": 1,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 48,
@@ -487,7 +541,8 @@
         "date_release": "2020-08-28",
         "name": "Harvey Walters",
         "position": 2,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 49,
@@ -496,7 +551,8 @@
         "date_release": "2020-08-28",
         "name": "Winifred Habbamock",
         "position": 3,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 50,
@@ -505,7 +561,8 @@
         "date_release": "2020-08-28",
         "name": "Jacqueline Fine",
         "position": 4,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "cgdb_id": 51,
@@ -514,7 +571,8 @@
         "date_release": "2020-08-28",
         "name": "Stella Clark",
         "position": 5,
-        "size": 60
+        "size": 60,
+        "chapter": 1
     },
     {
         "chapter": 1,
@@ -695,5 +753,59 @@
         "name": "Enthralling Encore",
         "position": 12,
         "size": 11
+    },
+    {
+        "chapter": 2,
+        "code": "core_2026",
+        "cycle_code": "core_ch2",
+        "date_release": "2026-03-20",
+        "name": "Core Set (2026)",
+        "position": 3,
+        "size": 195
+    },
+    {
+        "chapter": 2,
+        "code": "tom",
+        "cycle_code": "investigator_decks_ch2",
+        "date_release": "2026-04-17",
+        "name": "Tommy Muldoon",
+        "position": 1,
+        "size": 60
+    },
+    {
+        "chapter": 2,
+        "code": "car",
+        "cycle_code": "investigator_decks_ch2",
+        "date_release": "2026-04-17",
+        "name": "Carolyn Fern",
+        "position": 2,
+        "size": 60
+    },
+    {
+        "chapter": 2,
+        "code": "and",
+        "cycle_code": "investigator_decks_ch2",
+        "date_release": "2026-04-17",
+        "name": "André Patel",
+        "position": 3,
+        "size": 60
+    },
+    {
+        "chapter": 2,
+        "code": "mar",
+        "cycle_code": "investigator_decks_ch2",
+        "date_release": "2026-04-17",
+        "name": "Marie Lambeau",
+        "position": 4,
+        "size": 60
+    },
+    {
+        "chapter": 2,
+        "code": "mig",
+        "cycle_code": "investigator_decks_ch2",
+        "date_release": "2026-04-17",
+        "name": "Miguel de la Cruz",
+        "position": 5,
+        "size": 60
     }
 ]

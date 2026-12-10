@@ -152,9 +152,9 @@ if os.path.exists(packs_path):
         packs = json.load(f)
         for pack in packs: 
             cur.execute("""
-                INSERT INTO packs (code, cycle_code, name) 
-                VALUES (?, ?, ?)
-            """, (pack.get("code"), pack.get("cycle_code"), pack.get("name")))
+                INSERT INTO packs (code, cycle_code, name, chapter)
+                VALUES (?, ?, ?, ?)
+            """, (pack.get("code"), pack.get("cycle_code"), pack.get("name"), pack.get("chapter", 1)))
 
 taboos_path = os.path.join(JSON_DIR, "taboos.json")
 if os.path.exists(taboos_path):

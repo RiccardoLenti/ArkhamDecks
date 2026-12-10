@@ -65,7 +65,8 @@ CREATE TABLE cycles (
 CREATE TABLE packs (
     code TEXT PRIMARY KEY,
     cycle_code TEXT NOT NULL,
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    chapter INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE taboos (
