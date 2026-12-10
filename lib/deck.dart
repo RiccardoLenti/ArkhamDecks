@@ -32,6 +32,8 @@ class Deck extends ChangeNotifier {
   final String deckOptions;
   final String deckRequirements;
   Map<String, String> _selections;
+  final String? alternateFront;
+  final String? alternateBack;
   final int? previousDeck;
   final int _xp;
   int _xpAdjustment;
@@ -46,6 +48,8 @@ class Deck extends ChangeNotifier {
     required this.deckOptions,
     required this.deckRequirements,
     Map<String, String> selections = const {},
+    this.alternateFront,
+    this.alternateBack,
     this.previousDeck,
     int? xp,
     int? xpAdjustment,
@@ -67,8 +71,22 @@ class Deck extends ChangeNotifier {
   );
 
   int get size =>
-      (_hasSizeChoice ? int.tryParse(_selections[deckSizeKey] ?? '') : null) ??
-      _requiredSize;
+      ((_hasSizeChoice ? int.tryParse(_selections[deckSizeKey] ?? '') : null) ??
+          _requiredSize) +
+      _optionSize;
+
+  int get _optionSize => choices
+      .where((choice) => choice.kind == ChoiceKind.option)
+      .fold(
+        0,
+        (acc, choice) =>
+            acc +
+            (choice.values
+                    .where((value) => value.id == _selections[choice.key])
+                    .firstOrNull
+                    ?.size ??
+                0),
+      );
 
   static int requiredSize(String deckRequirements) =>
       deckRequirements
@@ -116,6 +134,8 @@ class Deck extends ChangeNotifier {
     bool standardSignatures = true,
     bool advancedSignatures = false,
     bool replacementSignatures = false,
+    String? alternateFront,
+    String? alternateBack,
   }) async {
     final db = await DatabaseHelper.instance.db;
     final taboo = TabooClause.active();
@@ -124,7 +144,7 @@ class Deck extends ChangeNotifier {
               'SELECT ${taboo.resolve('deck_requirements', 'card_simplified')} '
               'FROM card_simplified ${taboo.join('card_simplified')} '
               'WHERE card_simplified.code = ?',
-              [...taboo.args, investigator.code],
+              [...taboo.args, alternateBack ?? investigator.code],
             )).first['deck_requirements']
             as String;
     final codes = initialSignatureCodes(
@@ -157,6 +177,8 @@ class Deck extends ChangeNotifier {
     final deckId = await db.insert('decks', {
       'name': name,
       'investigator_code': investigator.code,
+      'alternate_front': alternateFront,
+      'alternate_back': alternateBack,
       'selections': jsonEncode(selections),
     });
 
@@ -235,7 +257,12 @@ class Deck extends ChangeNotifier {
       deckOptions: map['investigator_deck_options'],
       deckRequirements: map['investigator_deck_requirements'],
       selections: decodeSelections(map['selections']),
-      investigator: ArkhamCard.fromMap(map),
+      investigator: ArkhamCard.fromMap({
+        ...map,
+        'code': map['investigator_code'],
+      }),
+      alternateFront: map['alternate_front'],
+      alternateBack: map['alternate_back'],
       previousDeck: map['previous_deck'],
       xp: map['deck_xp'],
       xpAdjustment: map['xp_adjustment'],
@@ -470,6 +497,8 @@ class Deck extends ChangeNotifier {
         'name': name,
         'investigator_code': investigator.code,
         'selections': jsonEncode(_selections),
+        'alternate_front': alternateFront,
+        'alternate_back': alternateBack,
         'previous_deck': id,
         'xp': (_isAscetic ? 0 : earned) + xpAvailable,
       });

@@ -34,6 +34,7 @@ class NewDeckSetupScreen extends StatefulWidget {
 
 class _SetupCards {
   final ArkhamCard investigator;
+  final SimplifiedCard? parallel;
   final List<SimplifiedCard> basicWeakness;
   final List<SimplifiedCard> signatures;
   final List<SimplifiedCard> advanced;
@@ -41,6 +42,7 @@ class _SetupCards {
 
   const _SetupCards({
     required this.investigator,
+    required this.parallel,
     required this.basicWeakness,
     required this.signatures,
     required this.advanced,
@@ -50,9 +52,10 @@ class _SetupCards {
 
 class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
   late final TextEditingController _nameController;
-  late final List<DeckChoice> _choices;
-  late final Map<String, String> _selections;
-  late final Future<_SetupCards> _cards;
+  late List<DeckChoice> _choices;
+  late Map<String, String> _selections;
+  late Future<_SetupCards> _cards;
+  late final Future<SimplifiedCard?> _parallel = _loadParallel();
   String _cardPool = 'Legacy';
   String _taboo = 'latest';
   String? _openChoice;
@@ -92,10 +95,36 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
     return '${list.version} (${list.date})';
   }
 
+  Future<SimplifiedCard?> _loadParallel() async {
+    final db = await DatabaseHelper.instance.db;
+    final taboo = TabooClause.active();
+    final rows = await db.rawQuery(
+      'SELECT card_simplified.*, ${taboo.columns('card_simplified')} '
+      'FROM card_simplified ${taboo.join('card_simplified')} '
+      'WHERE card_simplified.alternate_of = ?',
+      [...taboo.args, widget.investigator.code],
+    );
+
+    return rows.map(SimplifiedCard.fromMap).firstOrNull;
+  }
+
+  SimplifiedCard _side(String side, SimplifiedCard? parallel) =>
+      side == 'Parallel' && parallel != null ? parallel : widget.investigator;
+
+  void _setBack(String value, SimplifiedCard? parallel) => setState(() {
+    _back = value;
+    _choices = DeckChoice.parse(_side(value, parallel).deckOptions);
+    _selections = DeckChoice.defaults(_choices);
+    _cards = _loadCards();
+  });
+
   Future<_SetupCards> _loadCards() async {
-    final investigator = await ArkhamCard.fromDb(widget.investigator.code);
+    final parallel = await _parallel;
+    final investigator = await ArkhamCard.fromDb(_side(_front, parallel).code);
     final groups =
-        Deck.requiredCards(widget.investigator.deckRequirements ?? '').toList();
+        Deck.requiredCards(
+          _side(_back, parallel).deckRequirements ?? '',
+        ).toList();
     final signatureCodes = groups.map((codes) => codes.first).toList();
     final advancedCodes =
         groups
@@ -131,6 +160,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
 
     return _SetupCards(
       investigator: investigator,
+      parallel: parallel,
       basicWeakness: [if (cards['01000'] != null) cards['01000']!],
       signatures:
           signatureCodes
@@ -170,6 +200,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
       _nameError = null;
     });
     try {
+      final parallel = await _parallel;
       await Deck.initInDb(
         name,
         widget.investigator,
@@ -177,6 +208,8 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
         standardSignatures: _signatures,
         advancedSignatures: _advanced,
         replacementSignatures: _replacements,
+        alternateFront: _front == 'Parallel' ? parallel?.code : null,
+        alternateBack: _back == 'Parallel' ? parallel?.code : null,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -218,7 +251,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
     return ListView(
       children: [
         _investigatorPreview(cards.investigator),
-        _inputPanel(),
+        _inputPanel(cards.parallel),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: CheckboxListTile(
@@ -363,7 +396,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
     );
   }
 
-  Widget _inputPanel() {
+  Widget _inputPanel(SimplifiedCard? parallel) {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
@@ -450,15 +483,23 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
             ),
           ),
           if (_tabooOpen) _tabooOptions(),
-          const SizedBox(height: 14),
-          _parallelChoice('Front', _front, (value) {
-            // TODO: update the portrait and text when parallel investigator sides are available.
-            setState(() => _front = value);
-          }),
-          const SizedBox(height: 12),
-          _parallelChoice('Back', _back, (value) {
-            setState(() => _back = value);
-          }),
+          if (parallel != null) ...[
+            const SizedBox(height: 14),
+            _parallelChoice(
+              'Front',
+              _front,
+              (value) => setState(() {
+                _front = value;
+                _cards = _loadCards();
+              }),
+            ),
+            const SizedBox(height: 12),
+            _parallelChoice(
+              'Back',
+              _back,
+              (value) => _setBack(value, parallel),
+            ),
+          ],
           if (_choices.isNotEmpty) ...[
             const SizedBox(height: 12),
             for (final choice in _choices) ...[

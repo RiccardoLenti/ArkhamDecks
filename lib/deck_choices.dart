@@ -13,8 +13,9 @@ const deckSizeKey = 'deck_size_selected';
 class DeckChoiceValue {
   final String id;
   final String label;
+  final int size;
 
-  const DeckChoiceValue(this.id, this.label);
+  const DeckChoiceValue(this.id, this.label, {this.size = 0});
 }
 
 @immutable
@@ -84,6 +85,7 @@ class DeckChoice {
                   (sub) => DeckChoiceValue(
                     sub['id'] as String,
                     sub['name'] as String,
+                    size: sub['size'] as int? ?? 0,
                   ),
                 )
                 .toList(),

@@ -686,5 +686,14 @@
         "name": "Aura of Faith",
         "position": 12,
         "size": 3
+    },
+    {
+        "chapter": 1,
+        "code": "enc",
+        "cycle_code": "parallel",
+        "date_release": "2025-10-29",
+        "name": "Enthralling Encore",
+        "position": 12,
+        "size": 11
     }
 ]

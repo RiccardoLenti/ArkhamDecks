@@ -42,7 +42,8 @@ CREATE TABLE cards (
     customization_text TEXT,
     deck_limit INTEGER,
     exceptional BOOLEAN,
-    permanent BOOLEAN
+    permanent BOOLEAN,
+    alternate_of TEXT
 );
 
 --TODO: add references for pack_code?
@@ -150,6 +151,7 @@ SELECT
     cards.slot,
     cards.hidden,
     cards.permanent,
+    cards.alternate_of,
     cards.traits,
     cards.restrictions,
     cards.tags,

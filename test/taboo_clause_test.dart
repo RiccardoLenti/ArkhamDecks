@@ -159,6 +159,7 @@ void main() {
         '''SELECT decks.id, decks.name AS deck_name,
       decks.selections AS selections, decks.previous_deck, decks.xp AS deck_xp,
       decks.xp_adjustment,
+      decks.investigator_code, decks.alternate_front, decks.alternate_back,
       IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
         - IFNULL(decks.xp_spent, 0) AS xp_available,
       investigator.*,
@@ -172,8 +173,10 @@ void main() {
         AND instr($requirements, deck_cards.card_code) = 0
         THEN deck_cards.count END), 0) AS non_extra_count
       FROM decks
-      JOIN cards AS investigator ON decks.investigator_code = investigator.code
-      JOIN card_simplified AS investigator_resolved ON investigator_resolved.code = investigator.code
+      JOIN cards AS investigator
+        ON investigator.code = IFNULL(decks.alternate_front, decks.investigator_code)
+      JOIN card_simplified AS investigator_resolved
+        ON investigator_resolved.code = IFNULL(decks.alternate_back, decks.investigator_code)
       ${taboo.join('investigator_resolved', as: 'investigator_taboo')}
       LEFT JOIN deck_cards ON deck_cards.deck_id = decks.id AND deck_cards.side_deck = 0
       LEFT JOIN card_simplified AS cards ON cards.code = deck_cards.card_code

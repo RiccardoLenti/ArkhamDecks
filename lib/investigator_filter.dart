@@ -105,8 +105,17 @@ class InvestigatorFilter extends BaseFilter {
       }
 
       if (option['not'] == true) {
-        forbidden.add('NOT IFNULL($condition, 0)');
-        forbiddenArgs.addAll(args);
+        final unless = _unless(
+          option,
+        ).map(_buildOption).where((built) => built.$1 != null);
+
+        forbidden.add(
+          [
+            'NOT IFNULL($condition, 0)',
+            ...unless.map((built) => 'IFNULL(${built.$1}, 0)'),
+          ].join(' OR '),
+        );
+        forbiddenArgs.addAll([...args, ...unless.expand((built) => built.$2)]);
       } else {
         allowed.add(condition);
         allowedArgs.addAll(args);
@@ -170,11 +179,36 @@ class InvestigatorFilter extends BaseFilter {
   }
 
   List<Map<String, dynamic>> get _options =>
-      _cachedOptions ??=
-          [
-            ...jsonDecode(deckOptions!),
-            for (final extra in _extraOptions) ...jsonDecode(extra),
-          ].cast<Map<String, dynamic>>().expand(_resolve).toList();
+      _cachedOptions ??= [
+        ..._decode(deckOptions!, ordered: true),
+        for (final extra in _extraOptions) ..._decode(extra),
+      ];
+
+  // a not after allow options is "unless": Parallel Rex bans Fortune and Blessed unless Cursed
+  List<Map<String, dynamic>> _decode(String options, {bool ordered = false}) {
+    final decoded =
+        (jsonDecode(options) as List)
+            .cast<Map<String, dynamic>>()
+            .expand(_resolve)
+            .toList();
+
+    return [
+      for (final (index, option) in decoded.indexed)
+        ordered && option['not'] == true
+            ? {
+              ...option,
+              'unless':
+                  decoded
+                      .take(index)
+                      .where((before) => before['not'] != true)
+                      .toList(),
+            }
+            : option,
+    ];
+  }
+
+  Iterable<Map<String, dynamic>> _unless(Map<String, dynamic> option) =>
+      (option['unless'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
 
   Iterable<Map<String, dynamic>> _resolve(Map<String, dynamic> option) {
     if (option['faction_select'] != null) {
@@ -246,7 +280,10 @@ class InvestigatorFilter extends BaseFilter {
           requiredCodes.contains(card.code) ||
           _countedOptions.any((option) => _satisfiedBy(option, card))) &&
       !_options.any(
-        (option) => option['not'] == true && _satisfiedBy(option, card),
+        (option) =>
+            option['not'] == true &&
+            _satisfiedBy(option, card) &&
+            !_unless(option).any((allowed) => _satisfiedBy(allowed, card)),
       );
 
   String? atLeastError(Iterable<(SimplifiedCard, int)> cards) {

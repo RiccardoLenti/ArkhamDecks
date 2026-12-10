@@ -53,7 +53,7 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
         '''
         SELECT card_details.*, ${taboo.columns('card_details')}
         FROM card_details ${taboo.join('card_details')}
-        WHERE type_code = ? AND pack_code in (${placeholders.join(', ')})
+        WHERE type_code = ? AND alternate_of IS NULL AND pack_code in (${placeholders.join(', ')})
         AND bonded_to IS NULL GROUP BY card_details.code ORDER BY card_details.code''',
         [...taboo.args, 'investigator', ...packs],
       );

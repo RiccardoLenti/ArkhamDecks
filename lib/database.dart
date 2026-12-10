@@ -38,6 +38,10 @@ class DatabaseHelper {
       'ALTER TABLE decks ADD COLUMN xp_adjustment INTEGER',
       'ALTER TABLE decks ADD COLUMN xp_spent INTEGER',
     ],
+    [
+      'ALTER TABLE decks ADD COLUMN alternate_front TEXT',
+      'ALTER TABLE decks ADD COLUMN alternate_back TEXT',
+    ],
   ];
 
   DatabaseHelper._instance();

@@ -278,8 +278,9 @@ class Slots extends StatelessWidget {
 
 class CardArt extends StatelessWidget {
   final ArkhamCard card;
+  final String? code;
 
-  const CardArt({super.key, required this.card});
+  const CardArt({super.key, required this.card, this.code});
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +296,7 @@ class CardArt extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8.5),
         child: Image.asset(
-          'assets/images/art/${card.code}.webp',
+          'assets/images/art/${code ?? card.code}.webp',
           fit: BoxFit.cover,
           cacheHeight: 300,
         ),

@@ -224,7 +224,10 @@ class _DeckScreenState extends State<DeckScreen> {
                                       Column(
                                         spacing: 12.0,
                                         children: [
-                                          CardArt(card: deck.investigator),
+                                          CardArt(
+                                            card: deck.investigator,
+                                            code: deck.alternateFront,
+                                          ),
                                           HealthSanityIcon(
                                             valueHealth:
                                                 deck.investigator.health,
