@@ -1,3 +1,4 @@
+import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:flutter/material.dart';
@@ -47,5 +48,26 @@ void main() {
     expect(lefts[1], greaterThan(lefts[0]));
     expect(lefts[2], lefts[1]);
     expect(lefts[3], lefts[0]);
+  });
+
+  testWidgets('victory points close the card text', (tester) async {
+    final card = ArkhamCard.fromMap({
+      'code': '03016',
+      'name': 'Bury Them Deep',
+      'faction_code': 'guardian',
+      'type_code': 'event',
+      'deck_limit': 2,
+      'is_unique': 0,
+      'text': 'Add this card to the victory display.',
+      'victory': 1,
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: CardText(card: card))),
+    );
+
+    expect(
+      find.textContaining('Victory 1.', findRichText: true),
+      findsOneWidget,
+    );
   });
 }

@@ -118,6 +118,7 @@ class ArkhamCard extends SimplifiedCard {
   final int? health, sanity;
   final int? enemyFight, enemyEvade;
   final int enemyDamage, enemyHorror;
+  final int? victory;
   final bool isUnique;
   final List<String> customizationText;
   final List<String> additionalCards;
@@ -148,6 +149,7 @@ class ArkhamCard extends SimplifiedCard {
     this.enemyEvade,
     int? enemyDamage,
     int? enemyHorror,
+    this.victory,
     this.isUnique = false,
     List<String>? customizationText,
     List<String>? additionalCards,
@@ -206,6 +208,7 @@ class ArkhamCard extends SimplifiedCard {
       enemyEvade: map['enemy_evade'] as int?,
       enemyDamage: map['enemy_damage'] as int?,
       enemyHorror: map['enemy_horror'] as int?,
+      victory: map['victory'] as int?,
       flavor: map['flavor'] as String?,
       backText: map['back_text'] as String?,
       backFlavor: map['back_flavor'] as String?,

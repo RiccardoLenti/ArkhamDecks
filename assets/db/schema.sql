@@ -43,7 +43,8 @@ CREATE TABLE cards (
     deck_limit INTEGER,
     exceptional BOOLEAN,
     permanent BOOLEAN,
-    alternate_of TEXT
+    alternate_of TEXT,
+    victory INTEGER
 );
 
 --TODO: add references for pack_code?
@@ -127,6 +128,7 @@ SELECT
     cards.restrictions,
     cards.is_unique,
     cards.customization_text,
+    cards.victory,
     cards.deck_limit AS printed_deck_limit,
     IFNULL(cards.exceptional, 0) AS printed_exceptional,
     cards.deck_options AS printed_deck_options,

@@ -721,7 +721,10 @@ class CardText extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(right: 4.0),
               child: TextWithIcons(
-                text: card.taboo?.replacementText ?? card.text!,
+                text: [
+                  card.taboo?.replacementText ?? card.text!,
+                  if (card.victory != null) '<b>Victory ${card.victory}.</b>',
+                ].join('\n'),
               ),
             ),
           ),
