@@ -703,7 +703,6 @@ class BoxBorder extends StatelessWidget {
   }
 }
 
-// TODO: make bullet points text indented on multiple rows (ex: Gray's anatomy)
 class CardText extends StatelessWidget {
   final ArkhamCard card;
   final bool buildBar;
@@ -742,8 +741,52 @@ class TextWithIcons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final [first, ...bullets] = text.split('\n- ');
+
+    if (bullets.isEmpty) {
+      return _buildHtml(context, text);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildHtml(context, first),
+        for (final bullet in bullets) ..._buildBullet(context, bullet),
+      ],
+    );
+  }
+
+  List<Widget> _buildBullet(BuildContext context, String bullet) {
+    final end = bullet.indexOf('\n');
+
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildIcon(context, 'bullet'),
+          Expanded(
+            child: _buildHtml(
+              context,
+              end < 0 ? bullet : bullet.substring(0, end),
+            ),
+          ),
+        ],
+      ),
+      if (end >= 0) _buildHtml(context, bullet.substring(end + 1)),
+    ];
+  }
+
+  Widget _buildIcon(BuildContext context, String name) => Padding(
+    padding: const EdgeInsets.only(right: 2.5, bottom: 2.5),
+    child: IconManager().getIcon(
+      name,
+      size: 18,
+      color: iconColor ?? Theme.of(context).colorScheme.onSurface,
+    ),
+  );
+
+  Widget _buildHtml(BuildContext context, String text) {
     final processedText = text
-        .replaceAll('\n- ', '\n<icon name="bullet"/></icon>')
         .replaceAll('\n', '<br>')
         .replaceAll(
           '[fast]',
@@ -761,18 +804,11 @@ class TextWithIcons extends StatelessWidget {
       extensions: [
         TagExtension(
           tagsToExtend: {'icon'},
-          builder: (extensionContext) {
-            final iconName = extensionContext.element?.attributes['name'];
-
-            return Padding(
-              padding: const EdgeInsets.only(right: 2.5, bottom: 2.5),
-              child: IconManager().getIcon(
-                iconName!,
-                size: 18,
-                color: iconColor ?? Theme.of(context).colorScheme.onSurface,
+          builder:
+              (extensionContext) => _buildIcon(
+                context,
+                extensionContext.element!.attributes['name']!,
               ),
-            );
-          },
         ),
 
         TagExtension(
