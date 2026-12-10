@@ -1,12 +1,11 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:arkham_decks/cycles.dart';
-import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/search_filters.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'fixtures.dart';
 
 void main() {
   late Directory directory;
@@ -16,13 +15,7 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     directory = Directory.systemTemp.createTempSync('arkham_db');
-    db = await DatabaseHelper.open(
-      directory.path,
-      ByteData.sublistView(
-        File(join('assets', 'db', 'app.db')).readAsBytesSync(),
-      ),
-    );
-    DatabaseHelper.database = db;
+    db = await openTestDatabase(directory);
     Cycle.initValues(await db.query('cycles'), await db.query('packs'));
   });
 

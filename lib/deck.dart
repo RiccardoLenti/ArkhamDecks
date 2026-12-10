@@ -56,6 +56,7 @@ class Deck extends ChangeNotifier {
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
   final Map<String, DeckCard> _previous = {};
+  Set<String> _outOfPool = const {};
 
   Deck({
     required this.id,
@@ -112,6 +113,7 @@ class Deck extends ChangeNotifier {
 
   Future<void> updateCardPool(String? cardPool) async {
     _cardPool = cardPool;
+    await _checkPool();
     notifyListeners();
 
     final db = await DatabaseHelper.instance.db;
@@ -121,6 +123,23 @@ class Deck extends ChangeNotifier {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<void> _checkPool() async {
+    final codes = [..._main.keys, ..._side.keys];
+    if (poolPacks.isEmpty || codes.isEmpty) {
+      _outOfPool = const {};
+      return;
+    }
+
+    final pool = SqlClause.printedIn(poolPacks);
+    final db = await DatabaseHelper.instance.db;
+    final rows = await db.rawQuery(
+      'SELECT code FROM card_simplified WHERE xp IS NOT NULL AND code IN '
+      '(${List.filled(codes.length, '?').join(', ')}) AND NOT ${pool.sql}',
+      [...codes, ...pool.args],
+    );
+    _outOfPool = rows.map((row) => row['code'] as String).toSet();
   }
 
   late final List<DeckChoice> choices = DeckChoice.parse(deckOptions);
@@ -675,6 +694,10 @@ class Deck extends ChangeNotifier {
     return null;
   }
 
+  bool get _hasOutOfPoolCards => _outOfPool.any(
+    (code) => (_main[code]?.count ?? 0) + (_side[code]?.count ?? 0) > 0,
+  );
+
   DeckError? get _notAllowedError =>
       _main.values
               .where((deckCard) => !_isExtra(deckCard.card))
@@ -699,6 +722,8 @@ class Deck extends ChangeNotifier {
       return DeckError.tooManyCopies;
     } else if (_notAllowedError != null) {
       return _notAllowedError;
+    } else if (_hasOutOfPoolCards) {
+      return DeckError.outOfPool;
     } else if (_limitError != null) {
       return _limitError;
     } else if (_atLeastError != null) {
@@ -740,6 +765,7 @@ class Deck extends ChangeNotifier {
       }
     }
 
+    await _checkPool();
     _invalidateLimits();
   }
 
@@ -812,6 +838,9 @@ class DeckError {
   );
   static const tooManyCopies = DeckError(
     "Deck contains too many copies of a card",
+  );
+  static const outOfPool = DeckError(
+    "Deck contains a card outside its card pool",
   );
   static const generic = DeckError("");
 }

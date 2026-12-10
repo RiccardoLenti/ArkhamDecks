@@ -62,4 +62,57 @@ void main() {
     });
     expect(testDeck('[]').poolPacks, isEmpty);
   });
+
+  group('a current pool deck', () {
+    late Directory directory;
+    late Database userDb;
+
+    setUp(() async {
+      directory = Directory.systemTemp.createTempSync('arkham_db');
+      userDb = await openTestDatabase(directory);
+    });
+
+    tearDown(() async {
+      await userDb.close();
+      directory.deleteSync(recursive: true);
+    });
+
+    Future<Deck> deckWith(List<String> codes) async {
+      await userDb.insert('decks', {'id': 1, 'name': 'Rex'});
+      for (final code in codes) {
+        await userDb.insert('deck_cards', {
+          'deck_id': 1,
+          'card_code': code,
+          'count': 1,
+          'side_deck': 0,
+        });
+      }
+      final deck = Deck(
+        id: 1,
+        name: 'Rex',
+        investigator: testDeck('[]').investigator,
+        deckOptions: seekerOptions,
+        deckRequirements: 'size:30',
+        cardPool: Deck.currentPool,
+      );
+      await deck.fetchCards();
+      return deck;
+    }
+
+    test('reports a card printed only in chapter 1', () async {
+      final deck = await deckWith(['01030', '01031']);
+
+      expect(deck.validate(), DeckError.outOfPool);
+
+      await deck.updateCardPool(null);
+
+      expect(deck.validate(), DeckError.notEnoughCards);
+    });
+
+    test('accepts a chapter 1 card reprinted in chapter 2', () async {
+      final deck = await deckWith(['01030']);
+
+      expect(deck.validate(), DeckError.notEnoughCards);
+    });
+  });
 }

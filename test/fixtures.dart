@@ -1,5 +1,11 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck.dart';
+import 'package:path/path.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const zoeyOptions =
     '[{"faction": ["guardian", "neutral"], "level": {"min": 0, "max": 5}}, {"level": {"min": 0, "max": 0}, "limit": 5, "error": "You cannot have more than 5 cards that are not Guardian or Neutral"}]';
@@ -117,4 +123,15 @@ void addCards(Deck deck, Iterable<SimplifiedCard> cards, {bool side = false}) {
   for (final card in cards) {
     deck.addCard(DeckCard(card, 0, side));
   }
+}
+
+Future<Database> openTestDatabase(Directory directory) async {
+  final db = await DatabaseHelper.open(
+    directory.path,
+    ByteData.sublistView(
+      File(join('assets', 'db', 'app.db')).readAsBytesSync(),
+    ),
+  );
+  DatabaseHelper.database = db;
+  return db;
 }
