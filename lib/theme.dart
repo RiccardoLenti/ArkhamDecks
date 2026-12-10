@@ -134,7 +134,11 @@ class AppTheme {
     );
 
     final textTheme = TextTheme(
-      headlineMedium: const TextStyle(fontFamily: 'Arkhamic', fontSize: 24.0),
+      headlineMedium: const TextStyle(
+        fontFamily: 'Arkhamic',
+        fontFamilyFallback: ['Alegreya'],
+        fontSize: 24.0,
+      ),
       bodyMedium: const TextStyle(
         fontFamily: 'Alegreya',
         fontSize: 16.0,
