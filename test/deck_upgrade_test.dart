@@ -241,6 +241,19 @@ void main() {
     expect(next.xpSpent, 1);
   });
 
+  test('Déjà Vu discounts buying back exiled cards', () async {
+    await insertCard('02115', 2);
+    await insertCard('60531', 1);
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 10, exiled: {'02115': 2});
+    final flare = await card('02115');
+
+    next.addCard(DeckCard(flare, 0, false));
+    next.addCard(DeckCard(flare, 0, false));
+    expect(next.xpSpent, 0);
+  });
+
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
     await first.fetchCards();

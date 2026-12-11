@@ -38,6 +38,7 @@ const _preciousMementos = {'08114', '08115'};
 const _adaptable = '02110';
 const _arcaneResearch = '04109';
 const _downTheRabbitHole = '08059';
+const _dejaVu = '60531';
 
 // hardcoded
 const _eldritchBrand = '11080';
@@ -686,7 +687,7 @@ class Deck extends ChangeNotifier {
   int _previousCount(String code) =>
       max((_previous[code]?.count ?? 0) - (_exiled[code] ?? 0), 0);
 
-  // TODO: no Déjà Vu or deck size free level 0 refills, xpAdjustment covers them
+  // TODO: no deck size free level 0 refills, xpAdjustment covers them
   int _xpSpent() {
     final removed = <String, List<int>>{};
     final myriads = <String>{};
@@ -696,6 +697,8 @@ class Deck extends ChangeNotifier {
         _exiled.values.fold(0, (acc, count) => acc + count);
     var arcaneDiscount = _previous[_arcaneResearch]?.count ?? 0;
     var rabbitHoleDiscounts = rabbitHole ? 2 : 0;
+    final dejaVuCopies = _main[_dejaVu]?.count ?? 0;
+    var dejaVuDiscounts = 3 * dejaVuCopies;
 
     for (final previous in _previous.values) {
       final count =
@@ -727,6 +730,11 @@ class Deck extends ChangeNotifier {
 
             if (upgradedFrom == null && cost == 0 && freeLevel0 > 0) {
               freeLevel0--;
+            } else if (upgradedFrom == null &&
+                copy < (_exiled[card.code] ?? 0)) {
+              final discount = min(min(dejaVuCopies, cost), dejaVuDiscounts);
+              dejaVuDiscounts -= discount;
+              spent += max(cost - discount, cost > 0 ? 0 : 1);
             } else if (upgradedFrom == null) {
               spent += max(cost, 1) + (rabbitHole && cost > 0 ? 1 : 0);
             } else {
