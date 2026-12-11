@@ -45,7 +45,8 @@ CREATE TABLE cards (
     permanent BOOLEAN,
     alternate_of TEXT,
     victory INTEGER,
-    search_name TEXT
+    search_name TEXT,
+    myriad BOOLEAN
 );
 
 --TODO: add references for pack_code?
@@ -156,6 +157,7 @@ SELECT
     cards.slot,
     cards.hidden,
     cards.permanent,
+    cards.myriad,
     cards.alternate_of,
     cards.traits,
     cards.restrictions,

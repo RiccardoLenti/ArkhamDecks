@@ -622,9 +622,10 @@ class Deck extends ChangeNotifier {
 
   int get xpAvailable => xp + _xpAdjustment - xpSpent;
 
-  // TODO: no Arcane Research, Adaptable, myriad, exile or free level 0 refills, xpAdjustment covers them
+  // TODO: no Arcane Research, Adaptable, exile or free level 0 refills, xpAdjustment covers them
   int _xpSpent() {
     final removed = <String, List<int>>{};
+    final myriads = <String>{};
 
     for (final previous in _previous.values) {
       final count = previous.count - (_main[previous.card.code]?.count ?? 0);
@@ -644,6 +645,10 @@ class Deck extends ChangeNotifier {
       var spent = 0;
 
       for (var copy = 0; copy < added; copy++) {
+        if (deckCard.card.myriad &&
+            !myriads.add('${deckCard.card.name}_${deckCard.card.level}')) {
+          continue;
+        }
         final upgradedFrom = replaced
             .where((removedCost) => removedCost < cost)
             .fold<int?>(null, (best, el) => max(best ?? el, el));

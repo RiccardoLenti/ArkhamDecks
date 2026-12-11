@@ -31,6 +31,7 @@ class SimplifiedCard {
   final int deckLimit;
   final bool exceptional;
   final bool permanent;
+  final bool myriad;
   final Taboo? taboo;
   final String? deckOptions;
   final String? deckRequirements;
@@ -52,6 +53,7 @@ class SimplifiedCard {
     required this.deckLimit,
     this.exceptional = false,
     this.permanent = false,
+    this.myriad = false,
     this.multiFactions = const [],
     this.subtype,
     this.taboo,
@@ -90,6 +92,7 @@ class SimplifiedCard {
         deckLimit: map['deck_limit'] ?? 1,
         exceptional: map['exceptional'] == 1,
         permanent: map['permanent'] == 1,
+        myriad: map['myriad'] == 1,
         taboo: Taboo.fromSimplifiedMap(map),
         deckOptions: map['deck_options'],
         deckRequirements: map['deck_requirements'],
@@ -113,6 +116,7 @@ class SimplifiedCard {
         deckLimit: map['deck_limit'] ?? 1,
         exceptional: map['exceptional'] == 1,
         permanent: map['permanent'] == 1,
+        myriad: map['myriad'] == 1,
         taboo: Taboo.fromSimplifiedMap(map),
         deckOptions: map['deck_options'],
         deckRequirements: map['deck_requirements'],

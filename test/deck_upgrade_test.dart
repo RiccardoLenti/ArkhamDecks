@@ -128,6 +128,21 @@ void main() {
     expect(next.xpSpent, 3);
   });
 
+  test('myriad copies of the same name and level are paid once', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 10);
+    final quickShot = await card('11031');
+
+    for (var i = 0; i < 3; i++) {
+      next.addCard(DeckCard(quickShot, 0, false));
+    }
+    next.addCard(DeckCard(await card('11121'), 0, false));
+    next.addCard(DeckCard(await card('11122'), 0, false));
+
+    expect(next.xpSpent, 8);
+  });
+
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
     await first.fetchCards();
