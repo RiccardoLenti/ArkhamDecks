@@ -254,6 +254,19 @@ void main() {
     expect(next.xpSpent, 0);
   });
 
+  test('a bought deck size increase fills with free level 0 cards', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 10);
+    final beatCop = await card('01018');
+
+    next.addCard(DeckCard(await card('06167'), 0, false));
+    next.addCard(DeckCard(beatCop, 0, false));
+    next.addCard(DeckCard(beatCop, 0, false));
+    next.addCard(DeckCard(await card('01060'), 0, false));
+    expect(next.xpSpent, 2);
+  });
+
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
     await first.fetchCards();

@@ -687,14 +687,23 @@ class Deck extends ChangeNotifier {
   int _previousCount(String code) =>
       max((_previous[code]?.count ?? 0) - (_exiled[code] ?? 0), 0);
 
-  // TODO: no deck size free level 0 refills, xpAdjustment covers them
   int _xpSpent() {
     final removed = <String, List<int>>{};
     final myriads = <String>{};
     final rabbitHole = (_previous[_downTheRabbitHole]?.count ?? 0) > 0;
     var freeLevel0 =
         2 * (_main[_adaptable]?.count ?? 0) +
-        _exiled.values.fold(0, (acc, count) => acc + count);
+        _exiled.values.fold(0, (acc, count) => acc + count) +
+        _deckSizeModifiers.entries.fold(
+          0,
+          (acc, entry) =>
+              acc +
+              max(entry.value, 0) *
+                  max(
+                    (_main[entry.key]?.count ?? 0) - _previousCount(entry.key),
+                    0,
+                  ),
+        );
     var arcaneDiscount = _previous[_arcaneResearch]?.count ?? 0;
     var rabbitHoleDiscounts = rabbitHole ? 2 : 0;
     final dejaVuCopies = _main[_dejaVu]?.count ?? 0;
