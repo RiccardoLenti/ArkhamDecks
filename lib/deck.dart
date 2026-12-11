@@ -122,6 +122,16 @@ class Deck extends ChangeNotifier {
     'xp_adjustment': _xpAdjustment,
   };
 
+  static Uri? arkhamDbApiUrl(String text) {
+    final match = RegExp(
+      r'arkhamdb\.com/(deck|decklist)/view/(\d+)',
+    ).firstMatch(text);
+
+    return match == null
+        ? null
+        : Uri.https('arkhamdb.com', '/api/public/${match[1]}/${match[2]}');
+  }
+
   static Future<void> importArkhamDb(Map<String, dynamic> json) async {
     final metaText = json['meta'] as String? ?? '';
     final meta =

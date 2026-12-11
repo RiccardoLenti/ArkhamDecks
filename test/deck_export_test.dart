@@ -29,6 +29,18 @@ void main() {
     expect(jsonDecode(exported['meta']), {'faction_selected': 'guardian'});
   });
 
+  test('an ArkhamDB link maps to the public API', () {
+    expect(
+      Deck.arkhamDbApiUrl('https://arkhamdb.com/deck/view/123456'),
+      Uri.parse('https://arkhamdb.com/api/public/deck/123456'),
+    );
+    expect(
+      Deck.arkhamDbApiUrl('arkhamdb.com/decklist/view/42/some-name-1.0'),
+      Uri.parse('https://arkhamdb.com/api/public/decklist/42'),
+    );
+    expect(Deck.arkhamDbApiUrl('{"investigator_code": "01001"}'), isNull);
+  });
+
   group('import', () {
     late Directory directory;
     late Database db;

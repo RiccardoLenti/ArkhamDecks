@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
@@ -69,13 +70,28 @@ class _DecksScreenState extends State<DecksScreen> {
   Future<void> _importDeck() async {
     final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
     try {
-      await Deck.importArkhamDb(jsonDecode(text) as Map<String, dynamic>);
+      final url = Deck.arkhamDbApiUrl(text);
+      final json = url == null ? text : await _fetch(url);
+      await Deck.importArkhamDb(jsonDecode(json) as Map<String, dynamic>);
       _refresh();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Clipboard holds no ArkhamDB deck: $error')),
       );
+    }
+  }
+
+  static Future<String> _fetch(Uri url) async {
+    final client = HttpClient();
+    try {
+      final response = await (await client.getUrl(url)).close();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException('ArkhamDB answered ${response.statusCode}');
+      }
+      return await response.transform(utf8.decoder).join();
+    } finally {
+      client.close();
     }
   }
 
@@ -102,7 +118,7 @@ class _DecksScreenState extends State<DecksScreen> {
         title: Text('Decks'),
         actions: [
           IconButton(
-            tooltip: 'Import ArkhamDB JSON from the clipboard',
+            tooltip: 'Import an ArkhamDB deck link or JSON from the clipboard',
             icon: const Icon(Icons.content_paste),
             onPressed: _importDeck,
           ),
