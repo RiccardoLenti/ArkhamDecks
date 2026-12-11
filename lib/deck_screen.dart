@@ -314,6 +314,8 @@ class _DeckScreenState extends State<DeckScreen> {
                                   children: [
                                     if (deck.choices.isNotEmpty)
                                       _DeckChoices(deck: deck),
+                                    for (final card in deck.thirdCopyCards)
+                                      _buildThirdCopy(deck, card),
                                     if (error != null)
                                       _DeckInvalidError(error: error),
                                   ],
@@ -503,6 +505,14 @@ class _DeckScreenState extends State<DeckScreen> {
 
     await deck.updateXpAdjustment(adjustment);
   }
+
+  Widget _buildThirdCopy(Deck deck, SimplifiedCard card) => FilterChip(
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.compact,
+    label: Text('${card.name}: 3 copies'),
+    selected: deck.hasThirdCopy(card.code),
+    onSelected: (bought) => deck.setThirdCopy(card.code, bought),
+  );
 
   Widget _buildTrauma(BuildContext context, Deck deck) => Row(
     spacing: 4.0,

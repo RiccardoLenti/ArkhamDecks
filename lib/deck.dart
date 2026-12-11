@@ -44,6 +44,9 @@ const _startingCards = {
   '08010': ['08011a', '08012a', '08013a', '08014a'],
 };
 
+// hardcoded, customization_options are not in the db and only these boxes raise deck_limit
+const _thirdCopyBoxes = {'09061': 6, '09081': 7};
+
 class Deck extends ChangeNotifier {
   static const currentPool = 'current';
 
@@ -478,7 +481,31 @@ class Deck extends ChangeNotifier {
   }
 
   bool canAdd(SimplifiedCard card, {required bool side}) =>
-      lookup(card, side: side).count < card.deckLimit;
+      lookup(card, side: side).count < deckLimit(card);
+
+  int deckLimit(SimplifiedCard card) =>
+      hasThirdCopy(card.code) ? 3 : card.deckLimit;
+
+  List<SimplifiedCard> get thirdCopyCards =>
+      _thirdCopyBoxes.keys.map((code) => _main[code]?.card).nonNulls.toList();
+
+  bool hasThirdCopy(String code) =>
+      _thirdCopyBoxes.containsKey(code) &&
+      _customizations(code).contains('${_thirdCopyBoxes[code]}|3');
+
+  List<String> _customizations(String code) =>
+      _selections['cus_$code']?.split(',') ?? const [];
+
+  // TODO: the box's 3 xp is not counted in xpSpent
+  Future<void> setThirdCopy(String code, bool bought) {
+    final box = _thirdCopyBoxes[code]!;
+    final boxes = [
+      ..._customizations(code).where((entry) => !entry.startsWith('$box|')),
+      if (bought) '$box|3',
+    ];
+
+    return updateSelections({..._selections, 'cus_$code': boxes.join(',')});
+  }
 
   void _invalidateLimits() {
     _cachedLimitCounts = null;
@@ -821,7 +848,7 @@ class Deck extends ChangeNotifier {
               : _preciousMementos.contains(card.code)
               ? '${card.name} (${card.subname})'
               : card.name;
-      final limit = underworld && !_isExtra(card) ? 1 : card.deckLimit;
+      final limit = underworld && !_isExtra(card) ? 1 : deckLimit(card);
       final (count, lowest) = byTitle[title] ?? (0, limit);
 
       byTitle[title] = (count + deckCard.count, min(lowest, limit));

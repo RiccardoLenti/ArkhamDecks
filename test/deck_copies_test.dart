@@ -24,6 +24,23 @@ void main() {
     expect(deck.validate()?.text, DeckError.tooManyCopies.text);
   });
 
+  test('a bought Thrice Spoken box allows a third Power Word', () {
+    final powerWord = guardian('09081', name: 'Power Word');
+    final partial = testDeck(options, selections: {'cus_09081': '0|1,7|2'});
+    final bought = testDeck(options, selections: {'cus_09081': '0|1,7|3'});
+
+    addCards(partial, [powerWord, powerWord]);
+    addCards(bought, [powerWord, powerWord]);
+
+    expect(partial.canAdd(powerWord, side: false), isFalse);
+    expect(bought.canAdd(powerWord, side: false), isTrue);
+    addCards(bought, [powerWord]);
+    expect(bought.lookup(powerWord, side: false).count, 3);
+    expect(bought.validate()?.text, isNot(DeckError.tooManyCopies.text));
+    expect(bought.canAdd(powerWord, side: false), isFalse);
+    expect(bought.thirdCopyCards.single.code, '09081');
+  });
+
   test('Underworld Support caps every title at one', () {
     final deck = testDeck(options);
     final machete = guardian('01020', name: 'Machete');
