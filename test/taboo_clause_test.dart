@@ -136,6 +136,22 @@ void main() {
     }
   });
 
+  test('the investigator list query skips parallel investigators', () async {
+    const taboo = TabooClause('010');
+    final rows = await db.rawQuery(
+      '''
+        SELECT card_details.*, ${taboo.columns('card_details')}
+        FROM card_details ${taboo.join('card_details')}
+        WHERE type_code = ? AND alternate_of IS NULL AND pack_code in (?, ?)
+        AND bonded_to IS NULL GROUP BY card_details.code ORDER BY card_details.code''',
+      [...taboo.args, 'investigator', 'core', 'rcore'],
+    );
+    final codes = rows.map((row) => row['code']).toList();
+
+    expect(codes, contains('01001'));
+    expect(codes, isNot(contains('90001')));
+  });
+
   test('the decks summary query runs', () async {
     final directory = Directory.systemTemp.createTempSync('arkham_db');
     addTearDown(() => directory.deleteSync(recursive: true));
