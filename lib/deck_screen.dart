@@ -487,9 +487,15 @@ class _DeckScreenState extends State<DeckScreen> {
 
   Future<void> _showUpgradeDialog(BuildContext context, Deck deck) async {
     final earned = await _askNumber(context, 'Upgrade Deck', 'XP earned');
-    if (earned == null) return;
+    if (earned == null || !context.mounted) return;
 
-    await deck.upgrade(earned);
+    final exiled =
+        deck.exileCards.isEmpty
+            ? const <String, int>{}
+            : await _askExiled(context, deck);
+    if (exiled == null) return;
+
+    await deck.upgrade(earned, exiled: exiled);
     _isDeckDeleted = true;
 
     if (!context.mounted) return;
@@ -619,21 +625,77 @@ class _DeckScreenState extends State<DeckScreen> {
     await deck.updateTrauma(physical, mental);
   }
 
-  Widget _buildStepper(String label, int value, ValueChanged<int> onChanged) =>
-      Row(
-        children: [
-          Expanded(child: Text(label)),
-          IconButton(
-            icon: const Icon(Icons.remove),
-            onPressed: value > 0 ? () => onChanged(value - 1) : null,
+  Future<Map<String, int>?> _askExiled(BuildContext context, Deck deck) {
+    final exiled = <String, int>{};
+
+    return showDialog<Map<String, int>>(
+      context: context,
+      builder:
+          (context) => StatefulBuilder(
+            builder:
+                (context, setDialogState) => AlertDialog(
+                  title: Text(
+                    'Exiled',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children:
+                        deck.exileCards
+                            .map(
+                              (card) => _buildStepper(
+                                card.name,
+                                exiled[card.code] ?? 0,
+                                (value) => setDialogState(
+                                  () => exiled[card.code] = value,
+                                ),
+                                max: deck.lookup(card, side: false).count,
+                              ),
+                            )
+                            .toList(),
+                  ),
+                  actions: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => Navigator.pop(context),
+                          label: const Text('Cancel'),
+                          icon: Icon(Icons.close),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => Navigator.pop(context, exiled),
+                          label: const Text('Confirm'),
+                          icon: Icon(Icons.check),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
           ),
-          Text('$value'),
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => onChanged(value + 1),
-          ),
-        ],
-      );
+    );
+  }
+
+  Widget _buildStepper(
+    String label,
+    int value,
+    ValueChanged<int> onChanged, {
+    int? max,
+  }) => Row(
+    children: [
+      Expanded(child: Text(label)),
+      IconButton(
+        icon: const Icon(Icons.remove),
+        onPressed: value > 0 ? () => onChanged(value - 1) : null,
+      ),
+      Text('$value'),
+      IconButton(
+        icon: const Icon(Icons.add),
+        onPressed:
+            max == null || value < max ? () => onChanged(value + 1) : null,
+      ),
+    ],
+  );
 
   Future<int?> _askNumber(
     BuildContext context,

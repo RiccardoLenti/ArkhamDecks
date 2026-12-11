@@ -77,6 +77,7 @@ class Deck extends ChangeNotifier {
   final Map<String, DeckCard> _side = {};
   final Map<String, DeckCard> _previous = {};
   Map<String, String> _previousSelections = const {};
+  Map<String, int> _exiled = const {};
   Set<String> _outOfPool = const {};
 
   Deck({
@@ -682,17 +683,24 @@ class Deck extends ChangeNotifier {
 
   int get xpAvailable => xp + _xpAdjustment - xpSpent;
 
-  // TODO: no exile, Déjà Vu or deck size free level 0 refills, xpAdjustment covers them
+  int _previousCount(String code) =>
+      max((_previous[code]?.count ?? 0) - (_exiled[code] ?? 0), 0);
+
+  // TODO: no Déjà Vu or deck size free level 0 refills, xpAdjustment covers them
   int _xpSpent() {
     final removed = <String, List<int>>{};
     final myriads = <String>{};
     final rabbitHole = (_previous[_downTheRabbitHole]?.count ?? 0) > 0;
-    var freeLevel0 = 2 * (_main[_adaptable]?.count ?? 0);
+    var freeLevel0 =
+        2 * (_main[_adaptable]?.count ?? 0) +
+        _exiled.values.fold(0, (acc, count) => acc + count);
     var arcaneDiscount = _previous[_arcaneResearch]?.count ?? 0;
     var rabbitHoleDiscounts = rabbitHole ? 2 : 0;
 
     for (final previous in _previous.values) {
-      final count = previous.count - (_main[previous.card.code]?.count ?? 0);
+      final count =
+          _previousCount(previous.card.code) -
+          (_main[previous.card.code]?.count ?? 0);
       removed
           .putIfAbsent(previous.card.name, () => [])
           .addAll(List.filled(max(count, 0), _xpCost(previous.card)));
@@ -703,7 +711,7 @@ class Deck extends ChangeNotifier {
           deckCard,
         ) {
           final card = deckCard.card;
-          final added = deckCard.count - (_previous[card.code]?.count ?? 0);
+          final added = deckCard.count - _previousCount(card.code);
           final cost = _xpCost(card);
           final replaced = removed[card.name] ?? [];
           var spent = 0;
@@ -788,7 +796,13 @@ class Deck extends ChangeNotifier {
     );
   }
 
-  Future<void> upgrade(int earned) async {
+  List<SimplifiedCard> get exileCards =>
+      _main.values
+          .map((deckCard) => deckCard.card)
+          .where((card) => card.exile)
+          .toList();
+
+  Future<void> upgrade(int earned, {Map<String, int> exiled = const {}}) async {
     await storeCardsToDb();
     final db = await DatabaseHelper.instance.db;
 
@@ -804,11 +818,26 @@ class Deck extends ChangeNotifier {
         'xp': (_isAscetic ? 0 : earned) + xpAvailable,
         'physical_trauma': _physicalTrauma,
         'mental_trauma': _mentalTrauma,
+        'exiles': exiled.entries
+            .expand((entry) => List.filled(entry.value, entry.key))
+            .join(','),
       });
       await txn.rawInsert(
         'INSERT INTO deck_cards (deck_id, card_code, count, side_deck) '
         'SELECT ?, card_code, count, side_deck FROM deck_cards WHERE deck_id = ?',
         [nextId, id],
+      );
+      for (final MapEntry(key: code, value: count) in exiled.entries) {
+        await txn.rawUpdate(
+          'UPDATE deck_cards SET count = count - ? '
+          'WHERE deck_id = ? AND card_code = ? AND side_deck = 0',
+          [count, nextId, code],
+        );
+      }
+      await txn.delete(
+        'deck_cards',
+        where: 'deck_id = ? AND count <= 0',
+        whereArgs: [nextId],
       );
       await txn.update(
         'decks',
@@ -1023,15 +1052,29 @@ class Deck extends ChangeNotifier {
     }
 
     if (previousDeck != null) {
-      final previous = await db.query(
+      final versions = await db.query(
         'decks',
-        columns: ['selections'],
-        where: 'id = ?',
-        whereArgs: [previousDeck],
+        columns: ['id', 'selections', 'exiles'],
+        where: 'id IN (?, ?)',
+        whereArgs: [id, previousDeck],
       );
-      _previousSelections = decodeSelections(
-        previous.firstOrNull?['selections'] as String?,
-      );
+
+      for (final version in versions) {
+        if (version['id'] == id) {
+          _exiled = ((version['exiles'] as String?) ?? '')
+              .split(',')
+              .where((code) => code.isNotEmpty)
+              .fold(
+                {},
+                (acc, code) =>
+                    acc..update(code, (n) => n + 1, ifAbsent: () => 1),
+              );
+        } else {
+          _previousSelections = decodeSelections(
+            version['selections'] as String?,
+          );
+        }
+      }
     }
 
     await _checkPool();

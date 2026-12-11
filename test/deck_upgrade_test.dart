@@ -76,8 +76,12 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  Future<Deck> upgraded(Deck deck, int earned) async {
-    await deck.upgrade(earned);
+  Future<Deck> upgraded(
+    Deck deck,
+    int earned, {
+    Map<String, int> exiled = const {},
+  }) async {
+    await deck.upgrade(earned, exiled: exiled);
     final row =
         (await db.query(
           'decks',
@@ -218,6 +222,24 @@ void main() {
       expect(next.xpSpent, 4);
     },
   );
+
+  test('exiled copies leave the deck and cost xp to buy back', () async {
+    await insertCard('02115', 2);
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    expect(first.exileCards.single.code, '02115');
+
+    final next = await upgraded(first, 10, exiled: {'02115': 1});
+    final flare = await card('02115');
+    expect(next.lookup(flare, side: false).count, 1);
+    expect(next.xpSpent, 0);
+
+    next.addCard(DeckCard(await card('01018'), 0, false));
+    expect(next.xpSpent, 0);
+
+    next.addCard(DeckCard(flare, 0, false));
+    expect(next.xpSpent, 1);
+  });
 
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
