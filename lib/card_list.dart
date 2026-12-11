@@ -90,10 +90,11 @@ class CardList {
         continue;
       }
 
-      map[card.permanent
+      final slots =
+          card.permanent
               ? Section.permanent.slots!.join('|')
-              : card.slots!.join('|')]!
-          .add(card);
+              : card.slots!.join('|');
+      (map[slots] ?? map[Section.asset.slots!.join('|')])!.add(card);
     }
 
     return Section.assets()
@@ -189,6 +190,7 @@ enum Section {
   arcanex2('Asset', ['Arcane x2']),
   body('Asset', ['Body']),
   tarot('Asset', ['Tarot']),
+  head('Asset', ['Head']),
   bodyArcane('Asset', ['Body', 'Arcane']),
   bodyHandx2('Asset', ['Body', 'Hand x2']),
   handArcane('Asset', ['Hand', 'Arcane']),
@@ -214,6 +216,7 @@ enum Section {
     arcanex2,
     body,
     tarot,
+    head,
     bodyArcane,
     bodyHandx2,
     handArcane,
