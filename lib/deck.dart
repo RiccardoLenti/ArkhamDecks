@@ -34,6 +34,10 @@ const _underworldSupport = '08046';
 // hardcoded
 const _preciousMementos = {'08114', '08115'};
 
+// hardcoded
+const _eldritchBrand = '11080';
+const _brandedKey = 'attachments_$_eldritchBrand';
+
 const _versions =
     'WITH RECURSIVE versions(id) AS (VALUES (?) UNION ALL '
     'SELECT previous_deck FROM decks JOIN versions USING (id) '
@@ -484,7 +488,30 @@ class Deck extends ChangeNotifier {
       lookup(card, side: side).count < deckLimit(card);
 
   int deckLimit(SimplifiedCard card) =>
-      hasThirdCopy(card.code) ? 3 : card.deckLimit;
+      hasThirdCopy(card.code)
+          ? 3
+          : card.code == brandedSpell
+          ? 1
+          : card.deckLimit;
+
+  bool get hasEldritchBrand => (_main[_eldritchBrand]?.count ?? 0) > 0;
+
+  String? get brandedSpell =>
+      hasEldritchBrand ? _selections[_brandedKey] : null;
+
+  List<SimplifiedCard> get brandableSpells =>
+      _main.values
+          .map((deckCard) => deckCard.card)
+          .where(
+            (card) =>
+                card.type == 'asset' &&
+                card.traits.contains('Spell.') &&
+                card.restrictions == null,
+          )
+          .toList();
+
+  Future<void> setBrandedSpell(String code) =>
+      updateSelections({..._selections, _brandedKey: code});
 
   List<SimplifiedCard> get thirdCopyCards =>
       _thirdCopyBoxes.keys.map((code) => _main[code]?.card).nonNulls.toList();

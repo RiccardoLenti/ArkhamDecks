@@ -316,6 +316,8 @@ class _DeckScreenState extends State<DeckScreen> {
                                       _DeckChoices(deck: deck),
                                     for (final card in deck.thirdCopyCards)
                                       _buildThirdCopy(deck, card),
+                                    if (deck.hasEldritchBrand)
+                                      _buildBrandedSpell(context, deck),
                                     if (error != null)
                                       _DeckInvalidError(error: error),
                                   ],
@@ -513,6 +515,44 @@ class _DeckScreenState extends State<DeckScreen> {
     selected: deck.hasThirdCopy(card.code),
     onSelected: (bought) => deck.setThirdCopy(card.code, bought),
   );
+
+  Widget _buildBrandedSpell(BuildContext context, Deck deck) {
+    final spells = deck.brandableSpells;
+    final branded = spells.where((card) => card.code == deck.brandedSpell);
+
+    return ActionChip(
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+      avatar: const Icon(Icons.auto_fix_high, size: 16.0),
+      label: Text(
+        'Branded spell: ${branded.isEmpty ? '—' : branded.first.name}',
+      ),
+      onPressed:
+          () => showDialog(
+            context: context,
+            useRootNavigator: false,
+            builder:
+                (context) => SimpleDialog(
+                  title: Text(
+                    'Branded spell',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  children:
+                      spells
+                          .map(
+                            (card) => SimpleDialogOption(
+                              onPressed: () {
+                                deck.setBrandedSpell(card.code);
+                                Navigator.pop(context);
+                              },
+                              child: Text(card.name),
+                            ),
+                          )
+                          .toList(),
+                ),
+          ),
+    );
+  }
 
   Widget _buildTrauma(BuildContext context, Deck deck) => Row(
     spacing: 4.0,

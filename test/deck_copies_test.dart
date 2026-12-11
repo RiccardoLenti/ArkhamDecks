@@ -60,6 +60,28 @@ void main() {
     expect(deck.validate()?.text, isNot(DeckError.tooManyCopies.text));
   });
 
+  test('Eldritch Brand caps the branded spell at one copy', () {
+    final shrivelling = testCard(
+      code: '01060',
+      name: 'Shrivelling',
+      faction: 'guardian',
+      traits: 'Spell.',
+    );
+    final deck = testDeck(options, selections: {'attachments_11080': '01060'});
+
+    addCards(deck, [shrivelling, shrivelling]);
+    expect(deck.brandedSpell, isNull);
+    expect(deck.lookup(shrivelling, side: false).count, 2);
+
+    addCards(deck, [
+      testCard(code: '11080', name: 'Eldritch Brand', level: 5, deckLimit: 1),
+    ]);
+    expect(deck.brandedSpell, '01060');
+    expect(deck.brandableSpells.single.code, '01060');
+    expect(deck.validate()?.text, DeckError.tooManyCopies.text);
+    expect(deck.canAdd(shrivelling, side: false), isFalse);
+  });
+
   test('Underworld Support caps every title at one', () {
     final deck = testDeck(options);
     final machete = guardian('01020', name: 'Machete');
