@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -56,5 +57,18 @@ void main() {
       await search('the folklorist', includeText: false),
       contains('10012'),
     );
+  });
+
+  test('owned only keeps the lists to the collection', () async {
+    Settings.instance.initValues([
+      {'key': 'collection', 'value': 'core_2026'},
+      {'key': 'owned_only', 'value': '1'},
+    ]);
+    addTearDown(() => Settings.instance.initValues(const []));
+
+    final codes = await search('', includeText: false);
+
+    expect(codes, contains('01020'));
+    expect(codes, isNot(contains('01031')));
   });
 }

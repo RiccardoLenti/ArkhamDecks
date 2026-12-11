@@ -10,11 +10,17 @@ class Settings extends ChangeNotifier {
 
   String _taboo = latestTaboo;
   bool _relaxedPool = false;
+  Set<String> _collection = const {};
+  bool _ownedOnly = false;
 
   Settings._();
 
   String get taboo => _taboo;
   bool get relaxedPool => _relaxedPool;
+  Set<String> get collection => _collection;
+  bool get ownedOnly => _ownedOnly;
+  List<String> get ownedPacks =>
+      _ownedOnly ? (_collection.toList()..sort()) : const [];
 
   void initValues(List<Map<String, dynamic>> rows) {
     final values = {
@@ -27,6 +33,12 @@ class Settings extends ChangeNotifier {
             ? taboo!
             : latestTaboo;
     _relaxedPool = values['relaxed_pool'] == '1';
+    _collection =
+        (values['collection'] ?? '')
+            .split(',')
+            .where((code) => code.isNotEmpty)
+            .toSet();
+    _ownedOnly = values['owned_only'] == '1';
     _selectTaboo();
   }
 
@@ -47,6 +59,18 @@ class Settings extends ChangeNotifier {
     _relaxedPool = relaxed;
     notifyListeners();
     await _store('relaxed_pool', relaxed ? '1' : '0');
+  }
+
+  Future<void> setCollection(Set<String> packs) async {
+    _collection = packs;
+    notifyListeners();
+    await _store('collection', packs.join(','));
+  }
+
+  Future<void> setOwnedOnly(bool ownedOnly) async {
+    _ownedOnly = ownedOnly;
+    notifyListeners();
+    await _store('owned_only', ownedOnly ? '1' : '0');
   }
 
   Future<void> _store(String key, String value) async {

@@ -7,6 +7,7 @@ import 'package:arkham_decks/deck_choices.dart';
 import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/investigator_filter.dart';
 import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:flutter/material.dart';
 
 // hardcoded
@@ -540,15 +541,22 @@ class Deck extends ChangeNotifier {
 
     final db = await DatabaseHelper.instance.db;
     final taboo = TabooClause.active();
-    final pool = poolPacks.isEmpty ? null : SqlClause.printedIn(poolPacks);
-    //TODO: limit this to the current collection
+    final pools = [
+      poolPacks,
+      Settings.instance.ownedPacks,
+    ].where((packs) => packs.isNotEmpty).map(SqlClause.printedIn);
     final rows = await db.rawQuery(
       'SELECT card_simplified.*, ${taboo.columns('card_simplified')} '
       'FROM card_simplified ${taboo.join('card_simplified')} '
       'WHERE card_simplified.subtype_code = ? '
       'AND card_simplified.code != ? AND NOT card_simplified.hidden'
-      '${pool == null ? '' : ' AND ${pool.sql}'}',
-      [...taboo.args, 'basicweakness', _randomBasicWeakness, ...?pool?.args],
+      '${pools.map((pool) => ' AND ${pool.sql}').join()}',
+      [
+        ...taboo.args,
+        'basicweakness',
+        _randomBasicWeakness,
+        ...pools.expand((pool) => pool.args),
+      ],
     );
 
     final candidates =

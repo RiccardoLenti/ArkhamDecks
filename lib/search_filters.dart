@@ -3,6 +3,7 @@ import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/investigator_filter.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -18,6 +19,7 @@ class SearchFilters extends ChangeNotifier {
   final TraitFilter traitFilter = TraitFilter();
   final PackFilter packFilter = PackFilter();
   final CardPoolFilter cardPoolFilter = CardPoolFilter();
+  final CardPoolFilter collectionFilter = CardPoolFilter();
   late final InvestigatorFilter investigatorFilter;
 
   Iterable<BaseFilter> get filters => [
@@ -29,6 +31,7 @@ class SearchFilters extends ChangeNotifier {
     traitFilter,
     packFilter,
     cardPoolFilter,
+    collectionFilter,
     investigatorFilter,
   ];
   //TODO: investigatorFilter might be handled differently if the computation becomes too slow
@@ -51,10 +54,16 @@ class SearchFilters extends ChangeNotifier {
     for (final filter in filters) {
       filter.addListener(notifyListeners);
     }
+    _syncCollection();
+    Settings.instance.addListener(_syncCollection);
   }
+
+  void _syncCollection() =>
+      collectionFilter.setPacks(Settings.instance.ownedPacks);
 
   @override
   void dispose() {
+    Settings.instance.removeListener(_syncCollection);
     for (final filter in filters) {
       filter.removeListener(notifyListeners);
     }
@@ -429,10 +438,11 @@ class PackFilter extends BaseFilter {
     return _selectedPacks[cycle]!.contains(pack);
   }
 
+  Set<String> get packCodes =>
+      _selectedPacks.values.expand((packs) => packs).map((p) => p.code).toSet();
+
   @override
-  SqlClause get whereClause => SqlClause.printedIn(
-    _selectedPacks.values.expand((packs) => packs).map((p) => p.code).toList(),
-  );
+  SqlClause get whereClause => SqlClause.printedIn(packCodes.toList());
 }
 
 class CardPoolFilter extends BaseFilter {

@@ -1,4 +1,7 @@
 import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/cycles.dart';
+import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/search_filters_widgets.dart';
 import 'package:arkham_decks/settings.dart';
 import 'package:flutter/material.dart';
 
@@ -25,10 +28,46 @@ class SettingsScreen extends StatelessWidget {
                   value: settings.relaxedPool,
                   onChanged: settings.setRelaxedPool,
                 ),
+                _buildCollectionTile(context, settings),
+                SwitchListTile(
+                  title: const Text('Show only owned cards'),
+                  subtitle: const Text(
+                    'Card lists and the random basic weakness follow the collection',
+                  ),
+                  value: settings.ownedOnly,
+                  onChanged: settings.setOwnedOnly,
+                ),
               ],
             ),
       ),
     );
+  }
+
+  Widget _buildCollectionTile(BuildContext context, Settings settings) {
+    return ListTile(
+      title: const Text('Collection'),
+      subtitle: Text(
+        settings.collection.isEmpty
+            ? 'No packs'
+            : '${settings.collection.length} packs',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _editCollection(context, settings),
+    );
+  }
+
+  Future<void> _editCollection(BuildContext context, Settings settings) async {
+    final packs = PackFilter();
+    for (final pack in settings.collection.map(Pack.fromCode)) {
+      packs.addPack(pack.cycle, pack);
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CyclesSelectorScreen(filter: packs)),
+    );
+    await settings.setCollection(packs.packCodes);
+    packs.dispose();
   }
 
   Widget _buildTabooTile(Settings settings) {

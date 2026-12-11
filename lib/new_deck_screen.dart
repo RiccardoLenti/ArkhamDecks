@@ -5,6 +5,7 @@ import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/new_deck_setup_screen.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -37,8 +38,18 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
 
     final db = await DatabaseHelper.instance.db;
 
+    final owned = Settings.instance.ownedPacks;
+
     for (final cycle in Cycle.values) {
-      final packs = cycle.packs.map((pack) => pack.code).toList();
+      final packs =
+          cycle.packs
+              .map((pack) => pack.code)
+              .where((code) => owned.isEmpty || owned.contains(code))
+              .toList();
+      if (packs.isEmpty) {
+        res[cycle] = const [];
+        continue;
+      }
 
       final List<String> placeholders = List.filled(packs.length, '?');
 
