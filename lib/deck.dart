@@ -848,7 +848,12 @@ class Deck extends ChangeNotifier {
               : _preciousMementos.contains(card.code)
               ? '${card.name} (${card.subname})'
               : card.name;
-      final limit = underworld && !_isExtra(card) ? 1 : deckLimit(card);
+      final limit =
+          underworld && !_isExtra(card)
+              ? 1
+              : card.myriad
+              ? 3
+              : deckLimit(card);
       final (count, lowest) = byTitle[title] ?? (0, limit);
 
       byTitle[title] = (count + deckCard.count, min(lowest, limit));

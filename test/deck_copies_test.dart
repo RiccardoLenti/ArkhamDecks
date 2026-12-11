@@ -41,6 +41,25 @@ void main() {
     expect(bought.thirdCopyCards.single.code, '09081');
   });
 
+  test('myriad titles allow three copies across subtitles', () {
+    final deck = testDeck(options);
+
+    addCards(deck, [
+      for (final code in ['06241', '06242', '06243'])
+        SimplifiedCard.fromMap({
+          'code': code,
+          'name': 'Empower Self',
+          'faction_code': 'guardian',
+          'type_code': 'asset',
+          'xp': 2,
+          'deck_limit': 1,
+          'myriad': 1,
+        }),
+    ]);
+
+    expect(deck.validate()?.text, isNot(DeckError.tooManyCopies.text));
+  });
+
   test('Underworld Support caps every title at one', () {
     final deck = testDeck(options);
     final machete = guardian('01020', name: 'Machete');
