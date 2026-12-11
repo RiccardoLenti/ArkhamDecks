@@ -1,11 +1,15 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list_widget.dart';
 import 'package:arkham_decks/card_view.dart';
+import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'fixtures.dart';
 
 void main() {
   testWidgets('a wrapped bullet lines up under its text', (tester) async {
@@ -71,6 +75,46 @@ void main() {
       find.textContaining('Victory 1.', findRichText: true),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the customization table ticks boxes only inside a deck', (
+    tester,
+  ) async {
+    final card = ArkhamCard.fromMap({
+      'code': '09079',
+      'name': 'Living Ink',
+      'faction_code': 'mystic',
+      'type_code': 'asset',
+      'is_unique': 0,
+      'customization_text':
+          '□ <b>Eldritch Ink.</b> Choose a skill.\n□□ <b>Vibrant.</b> Gain 1 resource.',
+    });
+    final deck = testDeck('[]', selections: {'cus_09079': '0|0|intellect,1|1'});
+    addCards(deck, [card]);
+
+    Widget table(Deck? deck) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child:
+              deck == null
+                  ? CustomizationTable(card: card, text: card.customizationText)
+                  : ChangeNotifierProvider.value(
+                    value: deck,
+                    child: CustomizationTable(
+                      card: card,
+                      text: card.customizationText,
+                    ),
+                  ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(table(null));
+    expect(find.byIcon(Icons.check_box_outline_blank), findsNothing);
+
+    await tester.pumpWidget(table(deck));
+    expect(find.byIcon(Icons.check_box), findsOneWidget);
+    expect(find.byIcon(Icons.check_box_outline_blank), findsNWidgets(2));
   });
 
   testWidgets('a list tile shows the card commit icons', (tester) async {

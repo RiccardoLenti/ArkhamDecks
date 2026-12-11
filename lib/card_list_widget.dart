@@ -8,6 +8,7 @@ import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sticky_header/flutter_sticky_header.dart';
+import 'package:provider/provider.dart';
 
 /// If sticky this uses slivers.
 /// If !sticky this uses a column.
@@ -202,10 +203,20 @@ class CardListTile extends StatelessWidget {
       subtitle: _CardListTileSubtitle(card: card),
       trailing: trailing,
       onTap: () {
+        final deck = context.read<Deck?>();
+        final pager = CardPagerScreen(cards: cards, initialIndex: index);
+
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => CardPagerScreen(cards: cards, initialIndex: index),
+            builder:
+                (_) =>
+                    deck == null
+                        ? pager
+                        : ChangeNotifierProvider.value(
+                          value: deck,
+                          child: pager,
+                        ),
           ),
         );
       },

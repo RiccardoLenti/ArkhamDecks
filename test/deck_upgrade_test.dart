@@ -267,6 +267,25 @@ void main() {
     expect(next.xpSpent, 2);
   });
 
+  test(
+    'ticking a customization keeps its choice and the other options',
+    () async {
+      final deck = rolandDeck(1);
+      await deck.fetchCards();
+      await deck.updateSelections({'cus_09079': '0|0|intellect,1|1'});
+
+      await deck.setCustomization('09079', 1, 2);
+      await deck.setCustomization('09079', 0, 1);
+      await deck.setCustomization('09079', 4, 0);
+
+      expect(deck.customizationXp('09079', 1), 2);
+      expect(deck.selections['cus_09079']!.split(','), {
+        '0|1|intellect',
+        '1|2',
+      });
+    },
+  );
+
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
     await first.fetchCards();

@@ -1,11 +1,13 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_detail_screen.dart';
+import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:provider/provider.dart';
 
 class CardView extends StatelessWidget {
   final ArkhamCard card;
@@ -923,6 +925,9 @@ class CustomizationTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final deck = context.watch<Deck?>();
+    final editable = deck != null && deck.lookup(card, side: false).count > 0;
+
     return Column(
       children: [
         DividerWithText(text: 'Customization Table'),
@@ -936,6 +941,8 @@ class CustomizationTable extends StatelessWidget {
               children: List.generate(text.length * 2 - 1, (index) {
                 if (index.isOdd) {
                   return Divider(thickness: 0.75, height: 10);
+                } else if (editable) {
+                  return _buildOption(deck, index ~/ 2, text[index ~/ 2]);
                 } else {
                   return TextWithIcons(text: text[index ~/ 2]);
                 }
@@ -943,6 +950,31 @@ class CustomizationTable extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildOption(Deck deck, int option, String line) {
+    final boxes = '□'.allMatches(line).length;
+    final ticked = deck.customizationXp(card.code, option);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var box = 0; box < boxes; box++)
+          GestureDetector(
+            onTap:
+                () => deck.setCustomization(
+                  card.code,
+                  option,
+                  ticked == box + 1 ? box : box + 1,
+                ),
+            child: Icon(
+              box < ticked ? Icons.check_box : Icons.check_box_outline_blank,
+              size: 20.0,
+            ),
+          ),
+        Expanded(child: TextWithIcons(text: line.replaceAll('□', '').trim())),
       ],
     );
   }

@@ -527,20 +527,30 @@ class Deck extends ChangeNotifier {
 
   bool hasThirdCopy(String code) =>
       _thirdCopyBoxes.containsKey(code) &&
-      _customizations(code).contains('${_thirdCopyBoxes[code]}|3');
+      customizationXp(code, _thirdCopyBoxes[code]!) >= 3;
 
   List<String> _customizations(String code) =>
       _selections['cus_$code']?.split(',') ?? const [];
 
-  Future<void> setThirdCopy(String code, bool bought) {
-    final box = _thirdCopyBoxes[code]!;
+  List<String> _customization(String code, int option) => _customizations(code)
+      .firstWhere((entry) => entry.startsWith('$option|'), orElse: () => '')
+      .split('|');
+
+  int customizationXp(String code, int option) =>
+      int.tryParse(_customization(code, option).elementAtOrNull(1) ?? '') ?? 0;
+
+  Future<void> setCustomization(String code, int option, int xp) {
+    final choice = _customization(code, option).skip(2);
     final boxes = [
-      ..._customizations(code).where((entry) => !entry.startsWith('$box|')),
-      if (bought) '$box|3',
+      ..._customizations(code).where((entry) => !entry.startsWith('$option|')),
+      if (xp > 0 || choice.isNotEmpty) ['$option', '$xp', ...choice].join('|'),
     ];
 
     return updateSelections({..._selections, 'cus_$code': boxes.join(',')});
   }
+
+  Future<void> setThirdCopy(String code, bool bought) =>
+      setCustomization(code, _thirdCopyBoxes[code]!, bought ? 3 : 0);
 
   void _invalidateLimits() {
     _cachedLimitCounts = null;
