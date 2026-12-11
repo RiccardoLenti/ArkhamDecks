@@ -18,6 +18,7 @@ class NewDeckScreen extends StatefulWidget {
 
 class _NewDeckScreenState extends State<NewDeckScreen> {
   Map<Cycle, List<SimplifiedCard>>? _investigatorMap;
+  final Map<String, String> _searchNames = {};
   final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
 
@@ -64,6 +65,9 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
       );
 
       res[cycle] = maps.map((map) => SimplifiedCard.fromMap(map)).toList();
+      for (final map in maps) {
+        _searchNames[map['code'] as String] = map['search_name'] as String;
+      }
     }
 
     setState(() {
@@ -125,11 +129,7 @@ class _NewDeckScreenState extends State<NewDeckScreen> {
     if (_searchText.isEmpty) return investigators;
 
     return investigators
-        .where(
-          (i) =>
-              i.name.toLowerCase().contains(_searchText) ||
-              (i.subname?.toLowerCase().contains(_searchText) ?? false),
-        )
+        .where((i) => _searchNames[i.code]!.contains(_searchText))
         .toList();
   }
 

@@ -130,6 +130,7 @@ SELECT
     cards.is_unique,
     cards.customization_text,
     cards.victory,
+    cards.search_name,
     cards.deck_limit AS printed_deck_limit,
     IFNULL(cards.exceptional, 0) AS printed_exceptional,
     cards.deck_options AS printed_deck_options,
