@@ -200,6 +200,25 @@ void main() {
     expect(next.xpSpent, 2 + 5);
   });
 
+  test(
+    'customization boxes bought since the previous version cost their xp',
+    () async {
+      await db.update('decks', {
+        'selections': '{"cus_09081": "0|1"}',
+      }, where: 'id = 1');
+      final first = rolandDeck(1);
+      await first.fetchCards();
+      final next = await upgraded(first, 10);
+      await next.updateSelections({'cus_09081': '0|1'});
+
+      next.addCard(DeckCard(await card('09081'), 0, false));
+      expect(next.xpSpent, 1);
+
+      await next.setThirdCopy('09081', true);
+      expect(next.xpSpent, 4);
+    },
+  );
+
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
     await first.fetchCards();

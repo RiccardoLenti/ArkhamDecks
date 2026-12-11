@@ -76,6 +76,7 @@ class Deck extends ChangeNotifier {
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
   final Map<String, DeckCard> _previous = {};
+  Map<String, String> _previousSelections = const {};
   Set<String> _outOfPool = const {};
 
   Deck({
@@ -395,6 +396,7 @@ class Deck extends ChangeNotifier {
 
     _limitFilter.setSelections(selections);
     _cachedLimitCounts = null;
+    _cachedXpSpent = null;
     notifyListeners();
 
     final db = await DatabaseHelper.instance.db;
@@ -528,7 +530,6 @@ class Deck extends ChangeNotifier {
   List<String> _customizations(String code) =>
       _selections['cus_$code']?.split(',') ?? const [];
 
-  // TODO: the box's 3 xp is not counted in xpSpent
   Future<void> setThirdCopy(String code, bool bought) {
     final box = _thirdCopyBoxes[code]!;
     final boxes = [
@@ -698,45 +699,67 @@ class Deck extends ChangeNotifier {
     }
 
     return _main.values.where((deckCard) => !_isExtra(deckCard.card)).fold(0, (
-      acc,
-      deckCard,
-    ) {
-      final card = deckCard.card;
-      final added = deckCard.count - (_previous[card.code]?.count ?? 0);
-      final cost = _xpCost(card);
-      final replaced = removed[card.name] ?? [];
-      var spent = 0;
+          acc,
+          deckCard,
+        ) {
+          final card = deckCard.card;
+          final added = deckCard.count - (_previous[card.code]?.count ?? 0);
+          final cost = _xpCost(card);
+          final replaced = removed[card.name] ?? [];
+          var spent = 0;
 
-      for (var copy = 0; copy < added; copy++) {
-        if (card.myriad && !myriads.add('${card.name}_${card.level}')) {
-          continue;
-        }
-        final upgradedFrom = replaced
-            .where((removedCost) => removedCost < cost)
-            .fold<int?>(null, (best, el) => max(best ?? el, el));
-        replaced.remove(upgradedFrom);
+          for (var copy = 0; copy < added; copy++) {
+            if (card.myriad && !myriads.add('${card.name}_${card.level}')) {
+              continue;
+            }
+            final upgradedFrom = replaced
+                .where((removedCost) => removedCost < cost)
+                .fold<int?>(null, (best, el) => max(best ?? el, el));
+            replaced.remove(upgradedFrom);
 
-        if (upgradedFrom == null && cost == 0 && freeLevel0 > 0) {
-          freeLevel0--;
-        } else if (upgradedFrom == null) {
-          spent += max(cost, 1) + (rabbitHole && cost > 0 ? 1 : 0);
-        } else {
-          var upgrade = cost - upgradedFrom;
-          if (arcaneDiscount > 0 && card.traits.contains('Spell.')) {
-            upgrade = max(upgrade - arcaneDiscount, 0);
-            arcaneDiscount = 0;
+            if (upgradedFrom == null && cost == 0 && freeLevel0 > 0) {
+              freeLevel0--;
+            } else if (upgradedFrom == null) {
+              spent += max(cost, 1) + (rabbitHole && cost > 0 ? 1 : 0);
+            } else {
+              var upgrade = cost - upgradedFrom;
+              if (arcaneDiscount > 0 && card.traits.contains('Spell.')) {
+                upgrade = max(upgrade - arcaneDiscount, 0);
+                arcaneDiscount = 0;
+              }
+              if (rabbitHoleDiscounts > 0) {
+                upgrade = max(upgrade - 1, 0);
+                rabbitHoleDiscounts--;
+              }
+              spent += upgrade;
+            }
           }
-          if (rabbitHoleDiscounts > 0) {
-            upgrade = max(upgrade - 1, 0);
-            rabbitHoleDiscounts--;
-          }
-          spent += upgrade;
-        }
-      }
 
-      return acc + spent;
-    });
+          return acc + spent;
+        }) +
+        _customizationXp;
   }
+
+  int get _customizationXp => _selections.entries
+      .where(
+        (entry) =>
+            entry.key.startsWith('cus_') &&
+            _main.containsKey(entry.key.substring(4)),
+      )
+      .fold(
+        0,
+        (acc, entry) =>
+            acc +
+            max(
+              _boxesXp(entry.value) - _boxesXp(_previousSelections[entry.key]),
+              0,
+            ),
+      );
+
+  static int _boxesXp(String? boxes) => (boxes ?? '')
+      .split(',')
+      .map((box) => int.tryParse(box.split('|').elementAtOrNull(1) ?? '') ?? 0)
+      .fold(0, (acc, xp) => acc + xp);
 
   Future<void> updateXpAdjustment(int adjustment) async {
     _xpAdjustment = adjustment;
@@ -997,6 +1020,18 @@ class Deck extends ChangeNotifier {
       } else {
         _main[deckCard.card.code] = deckCard;
       }
+    }
+
+    if (previousDeck != null) {
+      final previous = await db.query(
+        'decks',
+        columns: ['selections'],
+        where: 'id = ?',
+        whereArgs: [previousDeck],
+      );
+      _previousSelections = decodeSelections(
+        previous.firstOrNull?['selections'] as String?,
+      );
     }
 
     await _checkPool();
