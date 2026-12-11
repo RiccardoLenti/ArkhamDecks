@@ -35,6 +35,11 @@ const _underworldSupport = '08046';
 const _preciousMementos = {'08114', '08115'};
 
 // hardcoded
+const _adaptable = '02110';
+const _arcaneResearch = '04109';
+const _downTheRabbitHole = '08059';
+
+// hardcoded
 const _eldritchBrand = '11080';
 const _brandedKey = 'attachments_$_eldritchBrand';
 
@@ -676,10 +681,14 @@ class Deck extends ChangeNotifier {
 
   int get xpAvailable => xp + _xpAdjustment - xpSpent;
 
-  // TODO: no Arcane Research, Adaptable, exile or free level 0 refills, xpAdjustment covers them
+  // TODO: no exile, Déjà Vu or deck size free level 0 refills, xpAdjustment covers them
   int _xpSpent() {
     final removed = <String, List<int>>{};
     final myriads = <String>{};
+    final rabbitHole = (_previous[_downTheRabbitHole]?.count ?? 0) > 0;
+    var freeLevel0 = 2 * (_main[_adaptable]?.count ?? 0);
+    var arcaneDiscount = _previous[_arcaneResearch]?.count ?? 0;
+    var rabbitHoleDiscounts = rabbitHole ? 2 : 0;
 
     for (final previous in _previous.values) {
       final count = previous.count - (_main[previous.card.code]?.count ?? 0);
@@ -692,22 +701,37 @@ class Deck extends ChangeNotifier {
       acc,
       deckCard,
     ) {
-      final added =
-          deckCard.count - (_previous[deckCard.card.code]?.count ?? 0);
-      final cost = _xpCost(deckCard.card);
-      final replaced = removed[deckCard.card.name] ?? [];
+      final card = deckCard.card;
+      final added = deckCard.count - (_previous[card.code]?.count ?? 0);
+      final cost = _xpCost(card);
+      final replaced = removed[card.name] ?? [];
       var spent = 0;
 
       for (var copy = 0; copy < added; copy++) {
-        if (deckCard.card.myriad &&
-            !myriads.add('${deckCard.card.name}_${deckCard.card.level}')) {
+        if (card.myriad && !myriads.add('${card.name}_${card.level}')) {
           continue;
         }
         final upgradedFrom = replaced
             .where((removedCost) => removedCost < cost)
             .fold<int?>(null, (best, el) => max(best ?? el, el));
         replaced.remove(upgradedFrom);
-        spent += max(cost - (upgradedFrom ?? 0), 1);
+
+        if (upgradedFrom == null && cost == 0 && freeLevel0 > 0) {
+          freeLevel0--;
+        } else if (upgradedFrom == null) {
+          spent += max(cost, 1) + (rabbitHole && cost > 0 ? 1 : 0);
+        } else {
+          var upgrade = cost - upgradedFrom;
+          if (arcaneDiscount > 0 && card.traits.contains('Spell.')) {
+            upgrade = max(upgrade - arcaneDiscount, 0);
+            arcaneDiscount = 0;
+          }
+          if (rabbitHoleDiscounts > 0) {
+            upgrade = max(upgrade - 1, 0);
+            rabbitHoleDiscounts--;
+          }
+          spent += upgrade;
+        }
       }
 
       return acc + spent;

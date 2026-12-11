@@ -143,6 +143,63 @@ void main() {
     expect(next.xpSpent, 8);
   });
 
+  Future<void> insertCard(String code, int count) => db.insert('deck_cards', {
+    'deck_id': 1,
+    'card_code': code,
+    'count': count,
+    'side_deck': 0,
+  });
+
+  test('Adaptable makes two level 0 purchases free per copy', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 10);
+    final beatCop = await card('01018');
+
+    next.addCard(DeckCard(await card('02110'), 0, false));
+    next.addCard(DeckCard(beatCop, 0, false));
+    next.addCard(DeckCard(beatCop, 0, false));
+    expect(next.xpSpent, 1);
+
+    next.addCard(DeckCard(await card('01060'), 0, false));
+    expect(next.xpSpent, 2);
+  });
+
+  test(
+    'Down the Rabbit Hole discounts two upgrades and taxes new cards',
+    () async {
+      await insertCard('08059', 1);
+      final first = rolandDeck(1);
+      await first.fetchCards();
+      final next = await upgraded(first, 10);
+
+      next.removeCard(DeckCard(await card('01017'), 0, false));
+      next.addCard(DeckCard(await card('50001'), 0, false));
+      expect(next.xpSpent, 1);
+
+      next.addCard(DeckCard(await card('01028'), 0, false));
+      next.addCard(DeckCard(await card('01018'), 0, false));
+      expect(next.xpSpent, 1 + 3 + 1);
+    },
+  );
+
+  test('Arcane Research discounts the first spell upgrade', () async {
+    await insertCard('04109', 1);
+    await insertCard('01060', 2);
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 10);
+    final shrivelling = await card('01060');
+
+    next.removeCard(DeckCard(shrivelling, 0, false));
+    next.addCard(DeckCard(await card('02154'), 0, false));
+    expect(next.xpSpent, 2);
+
+    next.removeCard(DeckCard(shrivelling, 0, false));
+    next.addCard(DeckCard(await card('02306'), 0, false));
+    expect(next.xpSpent, 2 + 5);
+  });
+
   test('unspent xp carries over and the adjustment counts', () async {
     final first = rolandDeck(1);
     await first.fetchCards();
