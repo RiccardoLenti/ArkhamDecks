@@ -263,12 +263,22 @@ class _DeckScreenState extends State<DeckScreen> {
                                             card: deck.investigator,
                                             code: deck.alternateFront,
                                           ),
-                                          HealthSanityIcon(
-                                            valueHealth:
-                                                deck.investigator.health,
-                                            valueSanity:
-                                                deck.investigator.sanity,
+                                          InkWell(
+                                            onTap:
+                                                () => _showTraumaDialog(
+                                                  context,
+                                                  deck,
+                                                ),
+                                            child: HealthSanityIcon(
+                                              valueHealth:
+                                                  deck.investigator.health,
+                                              valueSanity:
+                                                  deck.investigator.sanity,
+                                            ),
                                           ),
+                                          if (deck.physicalTrauma > 0 ||
+                                              deck.mentalTrauma > 0)
+                                            _buildTrauma(context, deck),
                                         ],
                                       ),
                                     ],
@@ -462,6 +472,87 @@ class _DeckScreenState extends State<DeckScreen> {
 
     await deck.updateXpAdjustment(adjustment);
   }
+
+  Widget _buildTrauma(BuildContext context, Deck deck) => Row(
+    spacing: 4.0,
+    children: [
+      Text('Trauma', style: Theme.of(context).textTheme.bodySmall),
+      IconManager().getIcon('health', size: 16.0, color: AppColors.health),
+      Text('${deck.physicalTrauma}'),
+      IconManager().getIcon('sanity', size: 16.0, color: AppColors.sanity),
+      Text('${deck.mentalTrauma}'),
+    ],
+  );
+
+  Future<void> _showTraumaDialog(BuildContext context, Deck deck) async {
+    var physical = deck.physicalTrauma;
+    var mental = deck.mentalTrauma;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => StatefulBuilder(
+            builder:
+                (context, setDialogState) => AlertDialog(
+                  title: Text(
+                    'Trauma',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildStepper(
+                        'Physical',
+                        physical,
+                        (value) => setDialogState(() => physical = value),
+                      ),
+                      _buildStepper(
+                        'Mental',
+                        mental,
+                        (value) => setDialogState(() => mental = value),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => Navigator.pop(context, false),
+                          label: const Text('Cancel'),
+                          icon: Icon(Icons.close),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => Navigator.pop(context, true),
+                          label: const Text('Confirm'),
+                          icon: Icon(Icons.check),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+          ),
+    );
+    if (confirmed != true) return;
+
+    await deck.updateTrauma(physical, mental);
+  }
+
+  Widget _buildStepper(String label, int value, ValueChanged<int> onChanged) =>
+      Row(
+        children: [
+          Expanded(child: Text(label)),
+          IconButton(
+            icon: const Icon(Icons.remove),
+            onPressed: value > 0 ? () => onChanged(value - 1) : null,
+          ),
+          Text('$value'),
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () => onChanged(value + 1),
+          ),
+        ],
+      );
 
   Future<int?> _askNumber(
     BuildContext context,

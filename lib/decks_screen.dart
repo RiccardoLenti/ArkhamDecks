@@ -195,6 +195,8 @@ class _DecksScreenState extends State<DecksScreen> {
       decks.xp_adjustment,
       decks.investigator_code, decks.alternate_front, decks.alternate_back,
       decks.card_pool,
+      decks.physical_trauma,
+      decks.mental_trauma,
       IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
         - IFNULL(decks.xp_spent, 0) AS xp_available,
       investigator.*,

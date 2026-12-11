@@ -58,6 +58,8 @@ class Deck extends ChangeNotifier {
   final int? previousDeck;
   final int _xp;
   int _xpAdjustment;
+  int _physicalTrauma;
+  int _mentalTrauma;
   final Map<String, DeckCard> _main = {};
   final Map<String, DeckCard> _side = {};
   final Map<String, DeckCard> _previous = {};
@@ -76,15 +78,21 @@ class Deck extends ChangeNotifier {
     this.previousDeck,
     int? xp,
     int? xpAdjustment,
+    int? physicalTrauma,
+    int? mentalTrauma,
   }) : _name = name,
        _cardPool = cardPool,
        _selections = selections,
        _xp = xp ?? 0,
-       _xpAdjustment = xpAdjustment ?? 0;
+       _xpAdjustment = xpAdjustment ?? 0,
+       _physicalTrauma = physicalTrauma ?? 0,
+       _mentalTrauma = mentalTrauma ?? 0;
 
   String get name => _name;
   Map<String, String> get selections => _selections;
   int get xpAdjustment => _xpAdjustment;
+  int get physicalTrauma => _physicalTrauma;
+  int get mentalTrauma => _mentalTrauma;
   String? get cardPool => _cardPool;
 
   List<String> get poolPacks =>
@@ -414,6 +422,8 @@ class Deck extends ChangeNotifier {
       previousDeck: map['previous_deck'],
       xp: map['deck_xp'],
       xpAdjustment: map['xp_adjustment'],
+      physicalTrauma: map['physical_trauma'],
+      mentalTrauma: map['mental_trauma'],
     );
   }
 
@@ -638,6 +648,20 @@ class Deck extends ChangeNotifier {
     );
   }
 
+  Future<void> updateTrauma(int physical, int mental) async {
+    _physicalTrauma = physical;
+    _mentalTrauma = mental;
+    notifyListeners();
+
+    final db = await DatabaseHelper.instance.db;
+    await db.update(
+      'decks',
+      {'physical_trauma': physical, 'mental_trauma': mental},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> upgrade(int earned) async {
     await storeCardsToDb();
     final db = await DatabaseHelper.instance.db;
@@ -652,6 +676,8 @@ class Deck extends ChangeNotifier {
         'card_pool': _cardPool,
         'previous_deck': id,
         'xp': (_isAscetic ? 0 : earned) + xpAvailable,
+        'physical_trauma': _physicalTrauma,
+        'mental_trauma': _mentalTrauma,
       });
       await txn.rawInsert(
         'INSERT INTO deck_cards (deck_id, card_code, count, side_deck) '

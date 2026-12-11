@@ -188,6 +188,22 @@ void main() {
     expect(history.first.xpAvailable, 5);
   });
 
+  test('trauma is stored and carried over on upgrade', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    await first.updateTrauma(1, 2);
+
+    await first.upgrade(0);
+    final row =
+        (await db.query(
+          'decks',
+          where: 'previous_deck = ?',
+          whereArgs: [1],
+        )).single;
+
+    expect((row['physical_trauma'], row['mental_trauma']), (1, 2));
+  });
+
   test('undoing an upgrade makes the previous version the latest', () async {
     final first = rolandDeck(1);
     await first.fetchCards();
