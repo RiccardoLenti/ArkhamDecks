@@ -98,4 +98,13 @@ void main() {
       findsNWidgets(3),
     );
   });
+
+  testWidgets('the Chapter 2 Head slot has an icon', (tester) async {
+    await tester.runAsync(
+      () => IconManager().loadIcons('assets/icons/investigator_cards.json'),
+    );
+
+    expect(IconManager().getIcon('head'), isA<SvgPicture>());
+    expect(IconManager().getIcon('head_inverted'), isA<SvgPicture>());
+  });
 }
