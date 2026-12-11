@@ -63,6 +63,19 @@ void main() {
     expect(testDeck('[]').poolPacks, isEmpty);
   });
 
+  test('a custom pool is the packs it lists', () {
+    final deck = Deck(
+      id: 1,
+      name: 'test',
+      investigator: testDeck('[]').investigator,
+      deckOptions: '[]',
+      deckRequirements: 'size:30',
+      cardPool: 'core,dwl',
+    );
+
+    expect(deck.poolPacks, ['core', 'dwl']);
+  });
+
   group('a current pool deck', () {
     late Directory directory;
     late Database userDb;

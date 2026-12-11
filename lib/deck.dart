@@ -96,14 +96,16 @@ class Deck extends ChangeNotifier {
   int get mentalTrauma => _mentalTrauma;
   String? get cardPool => _cardPool;
 
-  List<String> get poolPacks =>
-      _cardPool == currentPool
-          ? Cycle.values
-              .expand((cycle) => cycle.packs)
-              .where((pack) => pack.chapter == 2)
-              .map((pack) => pack.code)
-              .toList()
-          : const [];
+  List<String> get poolPacks => switch (_cardPool) {
+    null => const [],
+    currentPool =>
+      Cycle.values
+          .expand((cycle) => cycle.packs)
+          .where((pack) => pack.chapter == 2)
+          .map((pack) => pack.code)
+          .toList(),
+    final packs => packs.split(','),
+  };
 
   Map<String, dynamic> toArkhamDb() => {
     'name': name,

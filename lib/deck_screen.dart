@@ -5,17 +5,21 @@ import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/card_list_widget.dart';
 import 'package:arkham_decks/cards_screen.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/deck_history_screen.dart';
 import 'package:arkham_decks/deck_choices.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/search_filters_widgets.dart';
 import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart' hide BoxBorder;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
+const _customPool = 'custom';
 
 class DeckScreen extends StatefulWidget {
   final Deck deck;
@@ -139,16 +143,28 @@ class _DeckScreenState extends State<DeckScreen> {
                           'deck',
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
-                        initialValue: deck.cardPool ?? '',
+                        initialValue: switch (deck.cardPool) {
+                          null => '',
+                          Deck.currentPool => Deck.currentPool,
+                          _ => _customPool,
+                        },
                         onSelected:
                             (pool) =>
-                                deck.updateCardPool(pool.isEmpty ? null : pool),
+                                pool == _customPool
+                                    ? _editCustomPool(context, deck)
+                                    : deck.updateCardPool(
+                                      pool.isEmpty ? null : pool,
+                                    ),
                         itemBuilder:
                             (_) => const [
                               PopupMenuItem(value: '', child: Text('Legacy')),
                               PopupMenuItem(
                                 value: Deck.currentPool,
                                 child: Text('Current'),
+                              ),
+                              PopupMenuItem(
+                                value: _customPool,
+                                child: Text('Custom…'),
                               ),
                             ],
                       ),
@@ -424,6 +440,21 @@ class _DeckScreenState extends State<DeckScreen> {
             ),
           ),
     );
+  }
+
+  Future<void> _editCustomPool(BuildContext context, Deck deck) async {
+    final packs = PackFilter();
+    for (final pack in deck.poolPacks.map(Pack.fromCode)) {
+      packs.addPack(pack.cycle, pack);
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CyclesSelectorScreen(filter: packs)),
+    );
+    final codes = packs.packCodes;
+    packs.dispose();
+    await deck.updateCardPool(codes.isEmpty ? null : codes.join(','));
   }
 
   Future<void> _copyDeck(BuildContext context, Deck deck) async {
