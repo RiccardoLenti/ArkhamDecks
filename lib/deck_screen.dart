@@ -6,6 +6,7 @@ import 'package:arkham_decks/card_view.dart';
 import 'package:arkham_decks/card_list_widget.dart';
 import 'package:arkham_decks/cards_screen.dart';
 import 'package:arkham_decks/deck.dart';
+import 'package:arkham_decks/deck_history_screen.dart';
 import 'package:arkham_decks/deck_choices.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
@@ -151,6 +152,12 @@ class _DeckScreenState extends State<DeckScreen> {
                               ),
                             ],
                       ),
+                      if (deck.previousDeck != null)
+                        IconButton(
+                          tooltip: 'History',
+                          icon: const Icon(Icons.history),
+                          onPressed: () => _showHistory(context, deck),
+                        ),
                       IconButton(
                         icon: const Icon(Icons.share),
                         onPressed: () => _copyDeck(context, deck),
@@ -416,6 +423,21 @@ class _DeckScreenState extends State<DeckScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Deck copied as ArkhamDB JSON')),
     );
+  }
+
+  Future<void> _showHistory(BuildContext context, Deck deck) async {
+    await deck.storeCardsToDb();
+    if (!context.mounted) return;
+
+    final undone = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => DeckHistoryScreen(deck: deck)),
+    );
+    if (undone != true) return;
+
+    _isDeckDeleted = true;
+    if (!context.mounted) return;
+    Navigator.pop(context);
   }
 
   Future<void> _showUpgradeDialog(BuildContext context, Deck deck) async {

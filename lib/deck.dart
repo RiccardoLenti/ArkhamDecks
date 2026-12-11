@@ -33,6 +33,11 @@ const _underworldSupport = '08046';
 // hardcoded
 const _preciousMementos = {'08114', '08115'};
 
+const _versions =
+    'WITH RECURSIVE versions(id) AS (VALUES (?) UNION ALL '
+    'SELECT previous_deck FROM decks JOIN versions USING (id) '
+    'WHERE previous_deck IS NOT NULL) ';
+
 // hardcoded, deck_requirements does not carry Lily Chen's Disciplines
 const _startingCards = {
   '08010': ['08011a', '08012a', '08013a', '08014a'],
@@ -664,18 +669,54 @@ class Deck extends ChangeNotifier {
 
   Future<void> delete() async {
     final db = await DatabaseHelper.instance.db;
-    const versions =
-        'WITH RECURSIVE versions(id) AS (VALUES (?) UNION ALL '
-        'SELECT previous_deck FROM decks JOIN versions USING (id) '
-        'WHERE previous_deck IS NOT NULL) ';
 
     await db.rawDelete(
-      '${versions}DELETE FROM deck_cards WHERE deck_id IN versions',
+      '${_versions}DELETE FROM deck_cards WHERE deck_id IN versions',
       [id],
     );
-    await db.rawDelete('${versions}DELETE FROM decks WHERE id IN versions', [
+    await db.rawDelete('${_versions}DELETE FROM decks WHERE id IN versions', [
       id,
     ]);
+  }
+
+  Future<void> undoUpgrade() async {
+    final db = await DatabaseHelper.instance.db;
+
+    await db.transaction((txn) async {
+      await txn.delete('deck_cards', where: 'deck_id = ?', whereArgs: [id]);
+      await txn.delete('decks', where: 'id = ?', whereArgs: [id]);
+      await txn.update(
+        'decks',
+        {'next_deck': null},
+        where: 'id = ?',
+        whereArgs: [previousDeck],
+      );
+    });
+  }
+
+  Future<List<DeckVersion>> history() async {
+    final db = await DatabaseHelper.instance.db;
+    final decks = await db.rawQuery(
+      '${_versions}SELECT id, xp, xp_spent, xp_adjustment FROM decks '
+      'WHERE id IN versions ORDER BY id DESC',
+      [id],
+    );
+    final cards = await db.rawQuery(
+      '${_versions}SELECT deck_cards.deck_id, deck_cards.count, cards.code, '
+      'cards.name, cards.xp FROM deck_cards '
+      'JOIN cards ON cards.code = deck_cards.card_code '
+      'WHERE deck_cards.deck_id IN versions AND NOT deck_cards.side_deck',
+      [id],
+    );
+
+    return decks
+        .map(
+          (row) => DeckVersion.fromMap(
+            row,
+            cards.where((card) => card['deck_id'] == row['id']),
+          ),
+        )
+        .toList();
   }
 
   int get _deckSizeModifier => _main.values.fold(
@@ -859,6 +900,58 @@ class Deck extends ChangeNotifier {
 
     await batch.commit(noResult: true);
   }
+}
+
+class DeckVersion {
+  final int id;
+  final int xp;
+  final int xpSpent;
+  final int xpAdjustment;
+  final Map<String, ({String name, int? level, int count})> cards;
+
+  const DeckVersion({
+    required this.id,
+    required this.xp,
+    required this.xpSpent,
+    required this.xpAdjustment,
+    required this.cards,
+  });
+
+  factory DeckVersion.fromMap(
+    Map<String, dynamic> map,
+    Iterable<Map<String, dynamic>> cards,
+  ) => DeckVersion(
+    id: map['id'],
+    xp: map['xp'] ?? 0,
+    xpSpent: map['xp_spent'] ?? 0,
+    xpAdjustment: map['xp_adjustment'] ?? 0,
+    cards: {
+      for (final card in cards)
+        card['code'] as String: (
+          name: card['name'] as String,
+          level: card['xp'] as int?,
+          count: card['count'] as int,
+        ),
+    },
+  );
+
+  int get xpAvailable => xp + xpAdjustment;
+
+  List<({String name, int? level, int change})> changesFrom(
+    DeckVersion previous,
+  ) =>
+      {...previous.cards.keys, ...cards.keys}
+          .map(
+            (code) => (
+              name: (cards[code] ?? previous.cards[code])!.name,
+              level: (cards[code] ?? previous.cards[code])!.level,
+              change:
+                  (cards[code]?.count ?? 0) -
+                  (previous.cards[code]?.count ?? 0),
+            ),
+          )
+          .where((entry) => entry.change != 0)
+          .toList();
 }
 
 class DeckCard {

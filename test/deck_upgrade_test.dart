@@ -172,6 +172,38 @@ void main() {
     expect(await db.query('decks'), isEmpty);
     expect(await db.query('deck_cards'), isEmpty);
   });
+  test('history lists every version, newest first', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 5);
+    next.addCard(DeckCard(await card('01030'), 0, false));
+    await next.storeCardsToDb();
+
+    final history = await next.history();
+
+    expect(history.map((version) => version.id), [next.id, 1]);
+    expect(history.first.changesFrom(history.last), [
+      (name: 'Magnifying Glass', level: 0, change: 1),
+    ]);
+    expect(history.first.xpAvailable, 5);
+  });
+
+  test('undoing an upgrade makes the previous version the latest', () async {
+    final first = rolandDeck(1);
+    await first.fetchCards();
+    final next = await upgraded(first, 5);
+
+    await next.undoUpgrade();
+
+    final decks = await db.query('decks');
+    expect(decks.map((row) => row['id']), [1]);
+    expect(decks.single['next_deck'], isNull);
+    expect(
+      await db.query('deck_cards', where: 'deck_id = ?', whereArgs: [next.id]),
+      isEmpty,
+    );
+  });
+
   test('a new Lily Chen deck starts with her Disciplines', () async {
     await Deck.initInDb('Lily', await card('08010'), const {});
     final rows = await db.query(
