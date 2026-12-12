@@ -671,9 +671,12 @@ class _PackIcon extends StatelessWidget {
   const _PackIcon(this.name);
 
   @override
-  Widget build(BuildContext context) => IconManager().getIcon(
-    name,
-    size: 28.0,
-    color: Theme.of(context).colorScheme.onSurface,
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 28.0,
+    child: IconManager().getIcon(
+      name,
+      size: 28.0,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
   );
 }

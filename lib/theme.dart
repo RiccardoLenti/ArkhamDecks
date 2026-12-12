@@ -206,6 +206,12 @@ class AppTheme {
       navigationBarTheme: navigationBarTheme,
       filledButtonTheme: filledButtonTheme,
       textButtonTheme: textButtonTheme,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 }
