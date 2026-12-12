@@ -51,9 +51,14 @@ class _CardsScreenState extends State<CardsScreen> {
   }
 
   Future<void> _updateCards() async {
-    setState(() => _isLoading = true);
+    final spinner = Timer(
+      const Duration(milliseconds: 300),
+      () => mounted ? setState(() => _isLoading = true) : null,
+    );
 
     final cards = await _searchFilters.queryDb();
+    spinner.cancel();
+    if (!mounted) return;
 
     setState(() {
       _isLoading = false;

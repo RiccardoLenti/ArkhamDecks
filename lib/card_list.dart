@@ -6,9 +6,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class CardList {
   final List<SectionCards> _sections;
+  final List<SimplifiedCard> cards;
 
-  const CardList({List<SectionCards>? sections})
-    : _sections = sections ?? const [];
+  CardList({List<SectionCards>? sections})
+    : _sections = sections ?? const [],
+      cards = [for (final section in sections ?? const []) ...section.cards];
 
   factory CardList.fromLists(
     List<SimplifiedCard> investigators,
@@ -101,9 +103,6 @@ class CardList {
         .map((section) => map[section.slots!.join('|')]!)
         .toList(growable: false);
   }
-
-  List<SimplifiedCard> get cards =>
-      _sections.fold([], (acc, el) => [...acc, ...el.cards]);
 
   int get length =>
       _sections.fold(0, (value, element) => value + element.cards.length);

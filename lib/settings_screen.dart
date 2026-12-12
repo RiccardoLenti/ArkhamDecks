@@ -58,17 +58,16 @@ class SettingsScreen extends StatelessWidget {
 
     final everyCard = ValueNotifier(!settings.ownedOnly);
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder:
-            (_) => CyclesSelectorScreen(
-              filter: packs,
-              title: 'Collection',
-              everyCard: everyCard,
-            ),
-      ),
+    final route = MaterialPageRoute(
+      builder:
+          (_) => CyclesSelectorScreen(
+            filter: packs,
+            title: 'Collection',
+            everyCard: everyCard,
+          ),
     );
+    await Navigator.push(context, route);
+    await route.completed;
     await settings.setCollection(packs.packCodes, ownedOnly: !everyCard.value);
     packs.dispose();
     everyCard.dispose();
