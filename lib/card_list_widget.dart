@@ -269,10 +269,19 @@ class _CardListTileSubtitle extends StatelessWidget {
       for (var i = 0; i < (value ?? 0); i++)
         Padding(
           padding: const EdgeInsets.only(left: 2.0),
-          child: IconManager().getIcon(
-            CardView.commitSkillNames[index],
-            size: 15.0,
-            color: AppColors.stats[index],
+          child: Stack(
+            children: [
+              IconManager().getIcon(
+                CardView.commitSkillNames[index],
+                size: 15.0,
+                color: AppColors.stats[index],
+              ),
+              IconManager().getIcon(
+                '${CardView.commitSkillNames[index]}_inverted',
+                size: 15.0,
+                color: Colors.white,
+              ),
+            ],
           ),
         ),
   ];

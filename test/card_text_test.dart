@@ -139,7 +139,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) => widget is SvgPicture && widget.width == 15.0,
       ),
-      findsNWidgets(3),
+      findsNWidgets(6),
     );
   });
 
