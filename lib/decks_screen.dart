@@ -193,6 +193,8 @@ class _DecksScreenState extends State<DecksScreen> {
   }
 }
 
+const _deckTaboo = 'IFNULL(decks.taboo, ?)';
+
 // instr on deck_requirements instead of parsing requiredCodes
 Future<List<DeckSummary>> fetchDecks({int? id}) async {
   final db = await DatabaseHelper.instance.db;
@@ -211,6 +213,7 @@ Future<List<DeckSummary>> fetchDecks({int? id}) async {
     decks.xp_adjustment,
     decks.investigator_code, decks.alternate_front, decks.alternate_back,
     decks.card_pool,
+    decks.taboo AS deck_taboo,
     decks.physical_trauma,
     decks.mental_trauma,
     IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
@@ -230,10 +233,10 @@ Future<List<DeckSummary>> fetchDecks({int? id}) async {
       ON investigator.code = IFNULL(decks.alternate_front, decks.investigator_code)
     JOIN card_simplified AS investigator_resolved
       ON investigator_resolved.code = IFNULL(decks.alternate_back, decks.investigator_code)
-    ${taboo.join('investigator_resolved', as: 'investigator_taboo')}
+    ${taboo.join('investigator_resolved', as: 'investigator_taboo', list: _deckTaboo)}
     LEFT JOIN deck_cards ON deck_cards.deck_id = decks.id AND deck_cards.side_deck = 0
     LEFT JOIN card_simplified AS cards ON cards.code = deck_cards.card_code
-    ${taboo.join('cards', as: 'card_taboo')}
+    ${taboo.join('cards', as: 'card_taboo', list: _deckTaboo)}
     WHERE decks.next_deck IS NULL ${id == null ? '' : 'AND decks.id = ?'}
     GROUP BY decks.id
     ORDER BY decks.id DESC''',

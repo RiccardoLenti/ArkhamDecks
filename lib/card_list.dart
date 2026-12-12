@@ -108,15 +108,19 @@ class CardList {
   int get length =>
       _sections.fold(0, (value, element) => value + element.cards.length);
 
-  static Future<CardList> queryDb(String query, List<String> args) async {
+  static Future<CardList> queryDb(
+    String query,
+    List<String> args,
+    TabooClause taboo,
+  ) async {
     final db = await DatabaseHelper.instance.db;
 
     final res = await Future.wait([
-      _queryType(db, query, args, 'investigator'),
-      _queryType(db, query, args, 'asset'),
-      _queryType(db, query, args, 'event'),
-      _queryType(db, query, args, 'skill'),
-      _queryOthers(db, query, args),
+      _queryType(db, query, args, taboo, 'investigator'),
+      _queryType(db, query, args, taboo, 'asset'),
+      _queryType(db, query, args, taboo, 'event'),
+      _queryType(db, query, args, taboo, 'skill'),
+      _queryOthers(db, query, args, taboo),
     ]);
 
     return CardList.fromLists(res[0], res[1], res[2], res[3], res[4]);
@@ -126,13 +130,13 @@ class CardList {
     Database db,
     String baseWhere,
     List<String> args,
+    TabooClause taboo,
     String type,
   ) async {
     final String extraWhere = 'type_code = ? AND subtype_code IS NULL';
     final String where =
         baseWhere.isEmpty ? extraWhere : '($baseWhere) AND $extraWhere';
 
-    final taboo = TabooClause.active();
     final maps = await db.rawQuery(
       'SELECT card_simplified.*, ${taboo.columns('card_simplified')} '
       'FROM card_simplified ${taboo.join('card_simplified')} WHERE $where',
@@ -146,13 +150,13 @@ class CardList {
     Database db,
     String baseWhere,
     List<String> args,
+    TabooClause taboo,
   ) async {
     final String extraWhere =
         '(type_code NOT IN (?, ?, ?, ?) OR subtype_code IS NOT NULL)';
     final String where =
         baseWhere.isEmpty ? extraWhere : '($baseWhere) AND $extraWhere';
 
-    final taboo = TabooClause.active();
     final maps = await db.rawQuery(
       'SELECT card_simplified.*, ${taboo.columns('card_simplified')} '
       'FROM card_simplified ${taboo.join('card_simplified')} WHERE $where',

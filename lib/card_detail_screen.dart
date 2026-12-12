@@ -1,6 +1,8 @@
 import 'package:arkham_decks/card_view.dart';
 import 'package:flutter/material.dart';
 import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/deck.dart';
+import 'package:provider/provider.dart';
 
 class CardDetailScreen extends StatefulWidget {
   final String code;
@@ -11,13 +13,21 @@ class CardDetailScreen extends StatefulWidget {
 }
 
 class _CardDetailScreenState extends State<CardDetailScreen> {
-  late final Future<List<ArkhamCard>> _cards = _loadAllCards();
+  late final Future<List<ArkhamCard>> _cards;
 
-  Future<List<ArkhamCard>> _loadAllCards() async {
-    final mainCard = await ArkhamCard.fromDb(widget.code);
+  @override
+  void initState() {
+    super.initState();
+    _cards = _loadAllCards(
+      TabooClause.of(Provider.of<Deck?>(context, listen: false)?.taboo),
+    );
+  }
+
+  Future<List<ArkhamCard>> _loadAllCards(TabooClause taboo) async {
+    final mainCard = await ArkhamCard.fromDb(widget.code, taboo: taboo);
     final extras = await Future.wait([
       for (final extraCode in mainCard.additionalCards)
-        ArkhamCard.fromDb(extraCode),
+        ArkhamCard.fromDb(extraCode, taboo: taboo),
     ]);
     return [mainCard, ...extras];
   }

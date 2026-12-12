@@ -11,6 +11,7 @@ class SearchFilters extends ChangeNotifier {
   String _searchText = '';
   final ValueNotifier<bool> includeText = ValueNotifier(false);
   final bool _collection;
+  final String? taboo;
   final ValueNotifier<int> cardCount = ValueNotifier<int>(0);
   final FactionFilter factionFilter = FactionFilter();
   final TypeFilter typeFilter = TypeFilter();
@@ -45,6 +46,7 @@ class SearchFilters extends ChangeNotifier {
     List<String> requiredCodes = const [],
     Map<String, String> selections = const {},
     bool collection = true,
+    this.taboo,
   }) : _collection = collection {
     investigatorFilter = InvestigatorFilter(
       deckOptions,
@@ -120,6 +122,7 @@ class SearchFilters extends ChangeNotifier {
     final cardList = await CardList.queryDb(
       whereConditions.join(' AND '),
       whereArgs,
+      TabooClause.of(taboo),
     );
 
     cardCount.value = cardList.length;

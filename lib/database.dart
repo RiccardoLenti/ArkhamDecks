@@ -48,6 +48,7 @@ class DatabaseHelper {
       'ALTER TABLE decks ADD COLUMN mental_trauma INTEGER NOT NULL DEFAULT 0',
     ],
     ['ALTER TABLE decks ADD COLUMN exiles TEXT'],
+    ['ALTER TABLE decks ADD COLUMN taboo TEXT'],
   ];
 
   DatabaseHelper._instance();

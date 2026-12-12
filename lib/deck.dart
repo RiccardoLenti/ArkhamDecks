@@ -69,6 +69,7 @@ class Deck extends ChangeNotifier {
   final String? alternateFront;
   final String? alternateBack;
   String? _cardPool;
+  final String? taboo;
   final int? previousDeck;
   final int _xp;
   int _xpAdjustment;
@@ -91,6 +92,7 @@ class Deck extends ChangeNotifier {
     this.alternateFront,
     this.alternateBack,
     String? cardPool,
+    this.taboo,
     this.previousDeck,
     int? xp,
     int? xpAdjustment,
@@ -110,6 +112,7 @@ class Deck extends ChangeNotifier {
   int get physicalTrauma => _physicalTrauma;
   int get mentalTrauma => _mentalTrauma;
   String? get cardPool => _cardPool;
+  TabooClause get tabooClause => TabooClause.of(taboo);
 
   List<String> get poolPacks => switch (_cardPool) {
     null => const [],
@@ -132,7 +135,7 @@ class Deck extends ChangeNotifier {
       if (alternateFront != null) 'alternate_front': alternateFront,
       if (alternateBack != null) 'alternate_back': alternateBack,
     }),
-    'taboo_id': int.tryParse(TabooClause.active().list ?? ''),
+    'taboo_id': int.tryParse(tabooClause.list ?? ''),
     'xp': xp,
     'xp_adjustment': _xpAdjustment,
   };
@@ -156,6 +159,7 @@ class Deck extends ChangeNotifier {
     final alternateFront = meta.remove('alternate_front') as String?;
     final alternateBack = meta.remove('alternate_back') as String?;
     final investigatorCode = json['investigator_code'] as String;
+    final taboo = json['taboo_id']?.toString();
 
     final db = await DatabaseHelper.instance.db;
     final investigator = await db.query(
@@ -179,6 +183,7 @@ class Deck extends ChangeNotifier {
         }),
         'xp': json['xp'] as int?,
         'xp_adjustment': json['xp_adjustment'] as int?,
+        'taboo': TabooClause.lists.containsKey(taboo) ? taboo : null,
       });
       final batch = txn.batch();
 
@@ -317,15 +322,16 @@ class Deck extends ChangeNotifier {
     String? alternateFront,
     String? alternateBack,
     String? cardPool,
+    String? taboo,
   }) async {
     final db = await DatabaseHelper.instance.db;
-    final taboo = TabooClause.active();
+    final clause = TabooClause.of(taboo);
     final deckRequirements =
         (await db.rawQuery(
-              'SELECT ${taboo.resolve('deck_requirements', 'card_simplified')} '
-              'FROM card_simplified ${taboo.join('card_simplified')} '
+              'SELECT ${clause.resolve('deck_requirements', 'card_simplified')} '
+              'FROM card_simplified ${clause.join('card_simplified')} '
               'WHERE card_simplified.code = ?',
-              [...taboo.args, alternateBack ?? investigator.code],
+              [...clause.args, alternateBack ?? investigator.code],
             )).first['deck_requirements']
             as String;
     final codes = initialSignatureCodes(
@@ -336,11 +342,11 @@ class Deck extends ChangeNotifier {
     );
     final limits = await db.rawQuery(
       'SELECT card_simplified.code, '
-      '${taboo.resolve('deck_limit', 'card_simplified')} '
-      'FROM card_simplified ${taboo.join('card_simplified')} '
+      '${clause.resolve('deck_limit', 'card_simplified')} '
+      'FROM card_simplified ${clause.join('card_simplified')} '
       'WHERE card_simplified.code IN '
       '(${List.filled(codes.length, '?').join(', ')})',
-      [...taboo.args, ...codes],
+      [...clause.args, ...codes],
     );
     final cards = {
       _randomBasicWeakness: max(1, randomWeaknesses(deckRequirements)),
@@ -362,6 +368,7 @@ class Deck extends ChangeNotifier {
       'alternate_front': alternateFront,
       'alternate_back': alternateBack,
       'card_pool': cardPool,
+      'taboo': taboo,
       'selections': jsonEncode(selections),
     });
 
@@ -448,6 +455,7 @@ class Deck extends ChangeNotifier {
       alternateFront: map['alternate_front'],
       alternateBack: map['alternate_back'],
       cardPool: map['card_pool'],
+      taboo: map['deck_taboo'],
       previousDeck: map['previous_deck'],
       xp: map['deck_xp'],
       xpAdjustment: map['xp_adjustment'],
@@ -624,7 +632,7 @@ class Deck extends ChangeNotifier {
     if (placeholder == null || placeholder.count == 0) return null;
 
     final db = await DatabaseHelper.instance.db;
-    final taboo = TabooClause.active();
+    final taboo = tabooClause;
     final pools = [
       poolPacks,
       Settings.instance.ownedPacks,
@@ -841,6 +849,7 @@ class Deck extends ChangeNotifier {
         'alternate_front': alternateFront,
         'alternate_back': alternateBack,
         'card_pool': _cardPool,
+        'taboo': taboo,
         'previous_deck': id,
         'xp': (_isAscetic ? 0 : earned) + xpAvailable,
         'physical_trauma': _physicalTrauma,
@@ -1053,7 +1062,7 @@ class Deck extends ChangeNotifier {
 
   Future<void> fetchCards() async {
     final db = await DatabaseHelper.instance.db;
-    final taboo = TabooClause.active();
+    final taboo = tabooClause;
     final rows = await db.rawQuery(
       'SELECT card_simplified.*, deck_cards.deck_id, deck_cards.count, '
       'deck_cards.side_deck, ${taboo.columns('card_simplified')} '

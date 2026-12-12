@@ -9,6 +9,7 @@ import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/search_filters.dart';
 import 'package:arkham_decks/search_filters_widgets.dart';
+import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -46,6 +47,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
   late Future<_SetupCards> _cards;
   late final Future<SimplifiedCard?> _parallel = _loadParallel();
   String? _cardPool;
+  String? _taboo;
   String? _openChoice;
   String? _nameError;
   String _front = 'Standard';
@@ -97,7 +99,10 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
 
   Future<_SetupCards> _loadCards() async {
     final parallel = await _parallel;
-    final investigator = await ArkhamCard.fromDb(_side(_front, parallel).code);
+    final investigator = await ArkhamCard.fromDb(
+      _side(_front, parallel).code,
+      taboo: TabooClause.of(_taboo),
+    );
     final groups =
         Deck.requiredCards(
           _side(_back, parallel).deckRequirements ?? '',
@@ -122,7 +127,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
       ...replacementCodes,
     };
     final db = await DatabaseHelper.instance.db;
-    final taboo = TabooClause.active();
+    final taboo = TabooClause.of(_taboo);
     final rows = await db.rawQuery(
       'SELECT card_details.*, ${taboo.columns('card_details')} '
       'FROM card_details ${taboo.join('card_details')} '
@@ -181,6 +186,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
         alternateFront: _front == 'Parallel' ? parallel?.code : null,
         alternateBack: _back == 'Parallel' ? parallel?.code : null,
         cardPool: _cardPool,
+        taboo: _taboo,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -289,6 +295,62 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  static String _tabooLabel(String? list) => switch (list) {
+    Settings.latestTaboo => 'Latest',
+    Settings.noTaboo => 'None',
+    final code => '$code (${TabooClause.lists[code]})',
+  };
+
+  // TODO: investigator deck options and signatures still come from the global taboo list until the deck is created
+  Widget _tabooRow() {
+    const key = 'taboo';
+    final options = [
+      (null, 'Default: ${_tabooLabel(Settings.instance.taboo)}'),
+      (TabooClause.none, 'None'),
+      for (final code in TabooClause.lists.keys.toList().reversed)
+        (code, _tabooLabel(code)),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _settingRow(
+          icon: 'taboo',
+          title: 'Taboo list',
+          value: _taboo == null ? 'Default' : _tabooLabel(_taboo),
+          trailing:
+              _openChoice == key
+                  ? Icons.keyboard_arrow_up
+                  : Icons.keyboard_arrow_down,
+          onTap:
+              () =>
+                  setState(() => _openChoice = _openChoice == key ? null : key),
+        ),
+        if (_openChoice == key)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final (list, label) in options)
+                  _selectionButton(
+                    label: label,
+                    selected: _taboo == list,
+                    onTap:
+                        () => setState(() {
+                          _taboo = list;
+                          _openChoice = null;
+                          _cards = _loadCards();
+                        }),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -436,6 +498,8 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          _tabooRow(),
           if (parallel != null) ...[
             const SizedBox(height: 14),
             _parallelChoice(

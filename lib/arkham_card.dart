@@ -235,9 +235,11 @@ class ArkhamCard extends SimplifiedCard {
     );
   }
 
-  static Future<ArkhamCard> fromDb(String code) async {
+  static Future<ArkhamCard> fromDb(
+    String code, {
+    required TabooClause taboo,
+  }) async {
     final db = await DatabaseHelper.instance.db;
-    final taboo = TabooClause.active();
     final rows = await db.rawQuery(
       'SELECT card_details.*, ${taboo.detailColumns('card_details')} '
       'FROM card_details ${taboo.join('card_details')} '
@@ -328,6 +330,14 @@ class TabooClause {
 
   TabooClause.active() : list = _active;
 
+  static const none = 'none';
+
+  factory TabooClause.of(String? deckTaboo) => switch (deckTaboo) {
+    null => TabooClause.active(),
+    none => const TabooClause(null),
+    final list => TabooClause(list),
+  };
+
   static Map<String, String> get lists => _lists;
 
   static void initValues(List<Map<String, dynamic>> rows) {
@@ -342,11 +352,11 @@ class TabooClause {
 
   List<Object?> get args => [list];
 
-  String join(String source, {String as = 'taboo_cards'}) =>
+  String join(String source, {String as = 'taboo_cards', String list = '?'}) =>
       'LEFT JOIN (SELECT taboo_list, '
       '${_tabooColumns.map((column) => '$column AS taboo_$column').join(', ')} '
       'FROM taboo_cards) AS $as '
-      'ON $as.taboo_code = $source.code AND $as.taboo_list = ?';
+      'ON $as.taboo_code = $source.code AND $as.taboo_list = $list';
 
   String value(String column, String source, {String as = 'taboo_cards'}) =>
       'IFNULL($as.taboo_$column, $source.printed_$column)';

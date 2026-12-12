@@ -54,6 +54,7 @@ class _DeckScreenState extends State<DeckScreen> {
       investigator: widget.deck.investigator,
       requiredCodes: widget.deck.requiredCodes,
       selections: widget.deck.selections,
+      taboo: widget.deck.taboo,
     );
     _deckFuture = widget.deck.fetchCards().then(_syncFilters);
     widget.deck.addListener(_syncFilters);
