@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 
 class SearchFilters extends ChangeNotifier {
   String _searchText = '';
-  bool _includeText = false;
+  final ValueNotifier<bool> includeText = ValueNotifier(false);
+  final bool _collection;
   final ValueNotifier<int> cardCount = ValueNotifier<int>(0);
   final FactionFilter factionFilter = FactionFilter();
   final TypeFilter typeFilter = TypeFilter();
@@ -43,7 +44,8 @@ class SearchFilters extends ChangeNotifier {
     SimplifiedCard? investigator,
     List<String> requiredCodes = const [],
     Map<String, String> selections = const {},
-  }) {
+    bool collection = true,
+  }) : _collection = collection {
     investigatorFilter = InvestigatorFilter(
       deckOptions,
       investigator: investigator,
@@ -54,6 +56,7 @@ class SearchFilters extends ChangeNotifier {
     for (final filter in filters) {
       filter.addListener(notifyListeners);
     }
+    if (!collection) return;
     _syncCollection();
     Settings.instance.addListener(_syncCollection);
   }
@@ -63,7 +66,8 @@ class SearchFilters extends ChangeNotifier {
 
   @override
   void dispose() {
-    Settings.instance.removeListener(_syncCollection);
+    if (_collection) Settings.instance.removeListener(_syncCollection);
+    includeText.dispose();
     for (final filter in filters) {
       filter.removeListener(notifyListeners);
     }
@@ -85,11 +89,9 @@ class SearchFilters extends ChangeNotifier {
 
   String get searchText => _searchText;
 
-  bool get includeText => _includeText;
-
   void toggleIncludeText() {
-    _includeText = !_includeText;
-    notifyListeners();
+    includeText.value = !includeText.value;
+    if (_searchText.isNotEmpty) notifyListeners();
   }
 
   Future<CardList> queryDb() async {
@@ -100,9 +102,9 @@ class SearchFilters extends ChangeNotifier {
       final pattern = '%${_searchText.toLowerCase()}%';
       whereConditions.add(
         'code IN (SELECT code FROM cards WHERE search_name LIKE ?'
-        '${_includeText ? ' OR LOWER(text) LIKE ?' : ''})',
+        '${includeText.value ? ' OR LOWER(text) LIKE ?' : ''})',
       );
-      whereArgs.addAll([pattern, if (_includeText) pattern]);
+      whereArgs.addAll([pattern, if (includeText.value) pattern]);
     }
 
     for (final filter in filters) {
@@ -402,6 +404,13 @@ class PackFilter extends BaseFilter {
     }
 
     return res.join(', ');
+  }
+
+  void setPacks(List<Pack> packs) {
+    for (final pack in packs) {
+      _selectedPacks[pack.cycle]!.add(pack);
+    }
+    notifyListeners();
   }
 
   void addCycle(Cycle cycle) {

@@ -61,15 +61,15 @@ class Settings extends ChangeNotifier {
     await _store('relaxed_pool', relaxed ? '1' : '0');
   }
 
-  Future<void> setCollection(Set<String> packs) async {
+  Future<void> setCollection(
+    Set<String> packs, {
+    required bool ownedOnly,
+  }) async {
+    if (setEquals(packs, _collection) && ownedOnly == _ownedOnly) return;
     _collection = packs;
-    notifyListeners();
-    await _store('collection', packs.join(','));
-  }
-
-  Future<void> setOwnedOnly(bool ownedOnly) async {
     _ownedOnly = ownedOnly;
     notifyListeners();
+    await _store('collection', packs.join(','));
     await _store('owned_only', ownedOnly ? '1' : '0');
   }
 

@@ -8,7 +8,15 @@ class Cycle {
   Cycle({required this.code, required this.name, required List<Pack> packs})
     : packs = List.unmodifiable(packs);
 
+  static const _icons = {
+    'investigator': 'core',
+    'investigator_decks_ch2': 'core_ch2',
+    'side_stories': 'core',
+  };
+
   static List<Cycle> get values => List.unmodifiable(_values);
+
+  String get icon => _icons[code] ?? code;
 
   static void initValues(
     List<Map<String, dynamic>> cyclesRows,
@@ -72,6 +80,8 @@ class Pack {
   final int chapter;
 
   Pack({required this.code, required this.name, this.chapter = 1});
+
+  String get icon => cycle.code.startsWith('investigator') ? code : cycle.icon;
 
   @override
   bool operator ==(Object other) {

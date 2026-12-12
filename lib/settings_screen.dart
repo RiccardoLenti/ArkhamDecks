@@ -31,14 +31,6 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: settings.setRelaxedPool,
                 ),
                 _buildCollectionTile(context, settings),
-                SwitchListTile(
-                  title: const Text('Show only owned cards'),
-                  subtitle: const Text(
-                    'Card lists and the random basic weakness follow the collection',
-                  ),
-                  value: settings.ownedOnly,
-                  onChanged: settings.setOwnedOnly,
-                ),
               ],
             ),
       ),
@@ -49,8 +41,8 @@ class SettingsScreen extends StatelessWidget {
     return ListTile(
       title: const Text('Collection'),
       subtitle: Text(
-        settings.collection.isEmpty
-            ? 'No packs'
+        !settings.ownedOnly
+            ? 'Every card displayed'
             : '${settings.collection.length} packs',
       ),
       trailing: const Icon(Icons.chevron_right),
@@ -64,12 +56,22 @@ class SettingsScreen extends StatelessWidget {
       packs.addPack(pack.cycle, pack);
     }
 
+    final everyCard = ValueNotifier(!settings.ownedOnly);
+
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => CyclesSelectorScreen(filter: packs)),
+      MaterialPageRoute(
+        builder:
+            (_) => CyclesSelectorScreen(
+              filter: packs,
+              title: 'Collection',
+              everyCard: everyCard,
+            ),
+      ),
     );
-    await settings.setCollection(packs.packCodes);
+    await settings.setCollection(packs.packCodes, ownedOnly: !everyCard.value);
     packs.dispose();
+    everyCard.dispose();
   }
 
   Widget _buildTabooTile(Settings settings) {

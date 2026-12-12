@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list.dart';
 import 'package:arkham_decks/card_list_widget.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/filter_screen.dart';
 import 'package:arkham_decks/search_filters.dart';
@@ -13,9 +14,14 @@ import 'package:provider/provider.dart';
 class CardsScreen extends StatefulWidget {
   final SearchFilters searchFilters;
   final bool sideDeck;
+  final String title;
 
-  const CardsScreen({super.key, required this.searchFilters, bool? sideDeck})
-    : sideDeck = sideDeck ?? false;
+  const CardsScreen({
+    super.key,
+    required this.searchFilters,
+    bool? sideDeck,
+    this.title = 'Investigator Cards',
+  }) : sideDeck = sideDeck ?? false;
 
   @override
   State<CardsScreen> createState() => _CardsScreenState();
@@ -60,7 +66,7 @@ class _CardsScreenState extends State<CardsScreen> {
     _deck = context.watch<Deck?>();
     return Scaffold(
       appBar: AppBar(
-        title: Text('Investigator Cards'),
+        title: Text(widget.title),
         actions: [
           IconButton(
             onPressed: () {
@@ -95,11 +101,15 @@ class _CardsScreenState extends State<CardsScreen> {
                       },
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Search card text',
-                    isSelected: _searchFilters.includeText,
-                    icon: const Icon(Icons.subject),
-                    onPressed: _searchFilters.toggleIncludeText,
+                  ValueListenableBuilder(
+                    valueListenable: _searchFilters.includeText,
+                    builder:
+                        (context, includeText, _) => IconButton(
+                          tooltip: 'Search card text',
+                          isSelected: includeText,
+                          icon: const Icon(Icons.subject),
+                          onPressed: _searchFilters.toggleIncludeText,
+                        ),
                   ),
                 ],
               ),
@@ -154,4 +164,29 @@ class _InvestigatorCardsScreenState extends State<InvestigatorCardsScreen> {
   @override
   Widget build(BuildContext context) =>
       CardsScreen(searchFilters: _searchFilters);
+}
+
+class PackCardsScreen extends StatefulWidget {
+  final String title;
+  final List<Pack> packs;
+
+  const PackCardsScreen({super.key, required this.title, required this.packs});
+
+  @override
+  State<PackCardsScreen> createState() => _PackCardsScreenState();
+}
+
+class _PackCardsScreenState extends State<PackCardsScreen> {
+  late final SearchFilters _searchFilters = SearchFilters(collection: false)
+    ..packFilter.setPacks(widget.packs);
+
+  @override
+  void dispose() {
+    _searchFilters.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      CardsScreen(searchFilters: _searchFilters, title: widget.title);
 }

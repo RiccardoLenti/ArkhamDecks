@@ -1,4 +1,5 @@
 import 'package:arkham_decks/arkham_card.dart';
+import 'package:arkham_decks/cards_screen.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/factions.dart';
@@ -496,7 +497,15 @@ class PackFilterWidget extends StatelessWidget {
 
 class CyclesSelectorScreen extends StatefulWidget {
   final PackFilter filter;
-  const CyclesSelectorScreen({super.key, required this.filter});
+  final String title;
+  final ValueNotifier<bool>? everyCard;
+
+  const CyclesSelectorScreen({
+    super.key,
+    required this.filter,
+    this.title = 'Cycles',
+    this.everyCard,
+  });
 
   @override
   State<CyclesSelectorScreen> createState() => _CyclesSelectorScreenState();
@@ -513,53 +522,131 @@ class _CyclesSelectorScreenState extends State<CyclesSelectorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final everyCard = widget.everyCard;
+
     return Scaffold(
-      appBar: AppBar(title: Text('Cycles')),
-      body: AnimatedBuilder(
-        animation: widget.filter,
+      appBar: AppBar(title: Text(widget.title)),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          widget.filter,
+          if (everyCard != null) everyCard,
+        ]),
         builder: (context, _) {
+          final locked = everyCard?.value ?? false;
+
+          return Column(
+            children: [
+              if (everyCard != null) ...[
+                SwitchListTile(
+                  title: const Text('Display every card'),
+                  subtitle: const Text(
+                    'Off: card lists and the random basic weakness follow the collection',
+                  ),
+                  value: everyCard.value,
+                  onChanged: (value) => everyCard.value = value,
+                ),
+                const Divider(height: 0.0, thickness: 4.0),
+              ],
+              Expanded(
+                child: ListView.separated(
+                  itemCount: _cycles.length,
+                  separatorBuilder: (_, _) => const Divider(height: 0.0),
+                  itemBuilder:
+                      (context, index) => _buildCycle(_cycles[index], locked),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCycle(Cycle cycle, bool locked) => ListTile(
+    leading: _PackIcon(cycle.icon),
+    title: Text(cycle.name),
+    visualDensity: const VisualDensity(horizontal: 0.0, vertical: -2.5),
+    onTap: () => _showCards(context, cycle.name, cycle.packs),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Checkbox(
+          value: widget.filter.contains(cycle),
+          tristate: true,
+          onChanged:
+              locked
+                  ? null
+                  : (value) =>
+                      value == true
+                          ? widget.filter.addCycle(cycle)
+                          : widget.filter.removeCycle(cycle),
+        ),
+        cycle.packs.length <= 1
+            ? const SizedBox(width: 48.0)
+            : IconButton(
+              icon: const Icon(Icons.arrow_right_alt),
+              onPressed:
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder:
+                          (_) => PacksSelectorScreen(
+                            filter: widget.filter,
+                            cycle: cycle,
+                            everyCard: widget.everyCard,
+                          ),
+                    ),
+                  ),
+            ),
+      ],
+    ),
+  );
+}
+
+class PacksSelectorScreen extends StatelessWidget {
+  final PackFilter filter;
+  final Cycle cycle;
+  final ValueNotifier<bool>? everyCard;
+
+  const PacksSelectorScreen({
+    super.key,
+    required this.filter,
+    required this.cycle,
+    this.everyCard,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('${cycle.name} Packs')),
+      body: ListenableBuilder(
+        listenable: filter,
+        builder: (context, _) {
+          final locked = everyCard?.value ?? false;
+
           return ListView.separated(
-            itemCount: _cycles.length,
-            separatorBuilder: (_, _) => Divider(height: 0.0),
+            itemCount: cycle.packs.length,
+            separatorBuilder: (_, _) => const Divider(height: 0),
             itemBuilder: (context, index) {
-              final cycle = _cycles[index];
-              final checked = widget.filter.contains(cycle);
+              final pack = cycle.packs[index];
 
               return ListTile(
-                title: Text(cycle.name),
-                visualDensity: VisualDensity(horizontal: 0.0, vertical: -2.5),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Checkbox(
-                      value: checked,
-                      tristate: true,
-                      onChanged: (bool? value) {
-                        if (value == true) {
-                          widget.filter.addCycle(cycle);
-                        } else {
-                          widget.filter.removeCycle(cycle);
-                        }
-                      },
-                    ),
-
-                    cycle.packs.length <= 1
-                        ? SizedBox(width: 48.0)
-                        : IconButton(
-                          icon: Icon(Icons.arrow_right_alt),
-                          onPressed:
-                              () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder:
-                                      (_) => PacksSelectorScreen(
-                                        filter: widget.filter,
-                                        cycle: cycle,
-                                      ),
-                                ),
-                              ),
-                        ),
-                  ],
+                leading: _PackIcon(pack.icon),
+                title: Text(pack.name),
+                visualDensity: const VisualDensity(
+                  horizontal: 0.0,
+                  vertical: -2.5,
+                ),
+                onTap: () => _showCards(context, pack.name, [pack]),
+                trailing: Checkbox(
+                  value: filter.containsPack(cycle, pack),
+                  onChanged:
+                      locked
+                          ? null
+                          : (value) =>
+                              value == true
+                                  ? filter.addPack(cycle, pack)
+                                  : filter.removePack(cycle, pack),
                 ),
               );
             },
@@ -570,59 +657,23 @@ class _CyclesSelectorScreenState extends State<CyclesSelectorScreen> {
   }
 }
 
-class PacksSelectorScreen extends StatefulWidget {
-  final PackFilter filter;
-  final Cycle cycle;
-
-  const PacksSelectorScreen({
-    super.key,
-    required this.filter,
-    required this.cycle,
-  });
-
-  @override
-  State<PacksSelectorScreen> createState() => _PacksSelectorScreenState();
-}
-
-class _PacksSelectorScreenState extends State<PacksSelectorScreen> {
-  late final List<Pack> _packs;
-
-  @override
-  void initState() {
-    super.initState();
-    _packs = widget.cycle.packs;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('${widget.cycle.name} Packs')),
-      body: AnimatedBuilder(
-        animation: widget.filter,
-        builder: (context, _) {
-          return ListView.separated(
-            itemCount: _packs.length,
-            separatorBuilder: (_, _) => Divider(height: 0),
-            itemBuilder: (context, index) {
-              final pack = _packs[index];
-              final checked = widget.filter.containsPack(widget.cycle, pack);
-
-              return CheckboxListTile(
-                title: Text(pack.name),
-                visualDensity: VisualDensity(horizontal: 0.0, vertical: -2.5),
-                value: checked,
-                onChanged: (bool? value) {
-                  if (value == true) {
-                    widget.filter.addPack(widget.cycle, pack);
-                  } else {
-                    widget.filter.removePack(widget.cycle, pack);
-                  }
-                },
-              );
-            },
-          );
-        },
+void _showCards(BuildContext context, String title, List<Pack> packs) =>
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PackCardsScreen(title: title, packs: packs),
       ),
     );
-  }
+
+class _PackIcon extends StatelessWidget {
+  final String name;
+
+  const _PackIcon(this.name);
+
+  @override
+  Widget build(BuildContext context) => IconManager().getIcon(
+    name,
+    size: 28.0,
+    color: Theme.of(context).colorScheme.onSurface,
+  );
 }
