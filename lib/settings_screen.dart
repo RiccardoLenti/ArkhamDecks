@@ -1,8 +1,10 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/cycles.dart';
+import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/search_filters.dart';
 import 'package:arkham_decks/search_filters_widgets.dart';
 import 'package:arkham_decks/settings.dart';
+import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -72,6 +74,7 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _buildTabooTile(Settings settings) {
     return ListTile(
+      leading: IconManager().getIcon('taboo', color: AppColors.taboo),
       title: const Text('Taboo list'),
       trailing: DropdownButton<String>(
         value: settings.taboo,

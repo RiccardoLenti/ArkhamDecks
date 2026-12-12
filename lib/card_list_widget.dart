@@ -238,7 +238,7 @@ class _CardListTileSubtitle extends StatelessWidget {
             : Padding(
               padding: const EdgeInsets.only(right: 2.0),
               child: IconManager().getIcon(
-                "tablet",
+                "taboo",
                 size: 15.0,
                 color: AppColors.taboo,
               ),

@@ -1132,7 +1132,7 @@ class TabooTextBox extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(right: 4.0),
                 child: TextWithIcons(
-                  text: '[tablet] Taboo list\n$text',
+                  text: '[taboo] Taboo list\n$text',
                   iconColor: AppColors.taboo,
                 ),
               ),
