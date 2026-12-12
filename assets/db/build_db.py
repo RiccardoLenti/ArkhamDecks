@@ -41,6 +41,10 @@ DB_PATH = "app.db"
 SCHEMA_PATH = "schema.sql"
 JSON_DIR = "json"
 PATCHES_PATH = "patches.json"
+def json_or_none(value):
+    return None if value is None else json.dumps(value)
+
+
 CYCLE_NAMES = {
     "investigator": "Investigator Decks",
     "investigator_decks_ch2": "Investigator Decks (2026)",
@@ -87,9 +91,10 @@ for path in glob.glob(os.path.join(JSON_DIR, "cards", "**/*.json"), recursive=Tr
                     xp, slot, bonded_to, hidden, skill_intellect, skill_combat,
                     skill_agility, skill_willpower, skill_wild, deck_requirements, deck_options,
                     back_text, back_flavor, restrictions, is_unique, customization_text, deck_limit,
-                    exceptional, permanent, alternate_of, victory, search_name, myriad, exile
+                    exceptional, permanent, alternate_of, victory, search_name, myriad, exile,
+                    customization_change, customization_options
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 card.get("code"),
                 card.get("name"),
@@ -135,6 +140,8 @@ for path in glob.glob(os.path.join(JSON_DIR, "cards", "**/*.json"), recursive=Tr
                 search_name(card),
                 1 if "Myriad." in (card.get("text") or "") else 0,
                 1 if card.get("exile") else 0,
+                card.get("customization_change"),
+                json_or_none(card.get("customization_options")),
             ))
 
             cur.execute("""
@@ -186,8 +193,9 @@ if os.path.exists(taboos_path):
                                                     replacement_text, deck_limit,
                                                     exceptional, replacement_back_text,
                                                     deck_options, deck_requirements,
-                                                    customization_text)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                                    customization_text, customization_change,
+                                                    customization_options)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                             (taboo_code, card.get("code"), card.get("xp"),
                              card.get("text"), card.get("replacement_text"),
                              card.get("deck_limit"),
@@ -197,7 +205,9 @@ if os.path.exists(taboos_path):
                              json.dumps(card.get("deck_options"))
                                  if card.get("deck_options") is not None else None,
                              deck_requirements_string(card.get("deck_requirements")),
-                             card.get("customization_text")))
+                             card.get("customization_text"),
+                             card.get("customization_change"),
+                             json_or_none(card.get("customization_options"))))
                 except:
                     print(f"{taboo_code=} | {card.get('code')=}")
 

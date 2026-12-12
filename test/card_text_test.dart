@@ -151,4 +151,70 @@ void main() {
     expect(IconManager().getIcon('head'), isA<SvgPicture>());
     expect(IconManager().getIcon('head_inverted'), isA<SvgPicture>());
   });
+
+  ArkhamCard customizable(String text, String change, String options) =>
+      ArkhamCard.fromMap({
+        'code': '09022',
+        'name': 'Runic Axe',
+        'faction_code': 'guardian',
+        'type_code': 'asset',
+        'is_unique': 0,
+        'text': text,
+        'customization_change': change,
+        'customization_options': options,
+      });
+
+  test('fully ticked customizations edit the card text in place', () {
+    final axe = customizable(
+      'Customizable. Replenish 1.\n[action]: Fight.\n- Accuracy\n- Power',
+      'Relic.\n- Glory\n\nYou may imbue twice.\nCustomizable. Replenish 2.',
+      '[{"xp": 1, "text_change": "trait"}, {"xp": 1, "text_change": "append"},'
+          ' {"xp": 1, "text_change": "append"},'
+          ' {"xp": 3, "text_change": "insert", "position": 1},'
+          ' {"xp": 3, "text_change": "replace", "position": 0}]',
+    );
+
+    final text = axe.customizedText(axe.text!, {
+      0: (xp: 1, choice: null),
+      1: (xp: 1, choice: null),
+      3: (xp: 3, choice: null),
+      4: (xp: 2, choice: null),
+    });
+
+    expect(text.split('\n'), [
+      'Customizable. Replenish 1.',
+      '[action]: Fight.',
+      'You may imbue twice.',
+      '- Accuracy',
+      '- Power',
+      '- Glory',
+    ]);
+  });
+
+  test('a chosen skill fills the customization blank', () {
+    final ink = customizable(
+      'Living Ink.',
+      'Choose a skill: _____.',
+      '[{"xp": 0, "choice": "choose_skill", "text_change": "replace", "position": 0}]',
+    );
+
+    expect(
+      ink.customizedText(ink.text!, {0: (xp: 0, choice: 'combat')}),
+      'Choose a skill: [combat].',
+    );
+    expect(ink.customizedText(ink.text!, const {}), 'Living Ink.');
+  });
+
+  test('a deck reads every customization of a card with its choice', () {
+    final deck = testDeck(
+      '[]',
+      selections: {'cus_09079': '0|0|combat,4|2|agility,1|1'},
+    );
+
+    expect(deck.customizations('09079'), {
+      0: (xp: 0, choice: 'combat'),
+      4: (xp: 2, choice: 'agility'),
+      1: (xp: 1, choice: null),
+    });
+  });
 }

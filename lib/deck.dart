@@ -544,6 +544,14 @@ class Deck extends ChangeNotifier {
       .firstWhere((entry) => entry.startsWith('$option|'), orElse: () => '')
       .split('|');
 
+  Map<int, ({int xp, String? choice})> customizations(String code) => {
+    for (final [option, xp, ...choice] in _customizations(
+      code,
+    ).where((entry) => entry.contains('|')).map((entry) => entry.split('|')))
+      if (int.tryParse(option) case final index?)
+        index: (xp: int.tryParse(xp) ?? 0, choice: choice.firstOrNull),
+  };
+
   int customizationXp(String code, int option) =>
       int.tryParse(_customization(code, option).elementAtOrNull(1) ?? '') ?? 0;
 

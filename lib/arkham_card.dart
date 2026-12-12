@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/theme.dart';
@@ -5,6 +8,22 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
+
+typedef CustomizationOption =
+    ({int xp, String? textChange, int position, String? choice});
+
+List<CustomizationOption>? _parseCustomizationOptions(String? json) =>
+    json == null
+        ? null
+        : [
+          for (final option in jsonDecode(json) as List)
+            (
+              xp: option['xp'] as int? ?? 0,
+              textChange: option['text_change'] as String?,
+              position: option['position'] as int? ?? 0,
+              choice: option['choice'] as String?,
+            ),
+        ];
 
 const _commitSkillNames = [
   'skill_willpower',
@@ -145,6 +164,8 @@ class ArkhamCard extends SimplifiedCard {
   final int? victory;
   final bool isUnique;
   final List<String> customizationText;
+  final String? _customizationChange;
+  final List<CustomizationOption>? _customizationOptions;
   final List<String> additionalCards;
   final List<Printing>? printings;
 
@@ -175,6 +196,8 @@ class ArkhamCard extends SimplifiedCard {
     this.victory,
     this.isUnique = false,
     List<String>? customizationText,
+    String? customizationChange,
+    List<CustomizationOption>? customizationOptions,
     List<String>? additionalCards,
     super.commitSkills,
     this.printings,
@@ -182,6 +205,8 @@ class ArkhamCard extends SimplifiedCard {
     this.backFlavor,
     super.taboo,
   }) : customizationText = customizationText ?? const [],
+       _customizationChange = customizationChange,
+       _customizationOptions = customizationOptions,
        additionalCards = additionalCards ?? const [],
        enemyDamage = enemyDamage ?? 0,
        enemyHorror = enemyHorror ?? 0;
@@ -229,10 +254,75 @@ class ArkhamCard extends SimplifiedCard {
       backFlavor: map['back_flavor'] as String?,
       isUnique: isUnique,
       customizationText: customizationText,
+      customizationChange: map['customization_change'] as String?,
+      customizationOptions: _parseCustomizationOptions(
+        map['customization_options'] as String?,
+      ),
       additionalCards: [...?restrictedCards],
       commitSkills: simplified.commitSkills,
       taboo: Taboo.fromFullMap(map),
     );
+  }
+
+  List<CustomizationOption>? get customizationOptions =>
+      taboo?.customizationOptions ?? _customizationOptions;
+
+  String customizedText(
+    String text,
+    Map<int, ({int xp, String? choice})> customizations,
+  ) {
+    final options = customizationOptions;
+    final changes = (taboo?.customizationChange ?? _customizationChange)?.split(
+      '\n',
+    );
+    if (options == null || changes == null) return text;
+
+    final lines = text.split('\n');
+    final inserts = <({int position, int index, String edit})>[];
+
+    for (final (index, option) in options.indexed) {
+      final customization = customizations[index];
+      if (customization == null || customization.xp < option.xp) continue;
+
+      final choice = customization.choice ?? '';
+      // TODO: choose_card should append the chosen card names
+      final edit = switch (option.choice) {
+        'choose_skill' when choice.isNotEmpty => changes[index].replaceFirst(
+          '_____',
+          '[$choice]',
+        ),
+        'choose_trait' when choice.isNotEmpty => changes[index].replaceFirst(
+          '_____',
+          choice
+              .split('^')
+              .where((trait) => trait.isNotEmpty)
+              .map((trait) => '[[$trait]]')
+              .join(', '),
+        ),
+        _ => changes[index],
+      };
+
+      switch (option.textChange) {
+        case 'append':
+          lines.add(edit);
+        case 'replace' when option.position < lines.length:
+          lines[option.position] = edit;
+        case 'insert':
+          inserts.add((position: option.position, index: index, edit: edit));
+      }
+    }
+
+    inserts.sort(
+      (a, b) =>
+          a.position != b.position
+              ? b.position - a.position
+              : b.index - a.index,
+    );
+    for (final insert in inserts) {
+      lines.insert(min(insert.position + 1, lines.length), insert.edit);
+    }
+
+    return lines.join('\n');
   }
 
   static Future<ArkhamCard> fromDb(
@@ -318,6 +408,8 @@ class TabooClause {
     'replacement_text',
     'replacement_back_text',
     'customization_text',
+    'customization_change',
+    'customization_options',
     ..._printedColumns,
   ];
 
@@ -377,7 +469,9 @@ class TabooClause {
       '$as.taboo_text AS "taboo.text", '
       '$as.taboo_replacement_text AS "taboo.replacement_text", '
       '$as.taboo_replacement_back_text AS "taboo.replacement_back_text", '
-      '$as.taboo_customization_text AS "taboo.customization_text"';
+      '$as.taboo_customization_text AS "taboo.customization_text", '
+      '$as.taboo_customization_change AS "taboo.customization_change", '
+      '$as.taboo_customization_options AS "taboo.customization_options"';
 }
 
 /// Only for when the UI needs both the pre-taboo and post-taboo values.
@@ -388,6 +482,8 @@ class Taboo {
   final String? replacementText;
   final String? replacementBackText;
   final List<String> customizationText;
+  final String? customizationChange;
+  final List<CustomizationOption>? customizationOptions;
 
   Taboo({
     required this.xp,
@@ -395,6 +491,8 @@ class Taboo {
     this.replacementText,
     this.replacementBackText,
     List<String>? customizationText,
+    this.customizationChange,
+    this.customizationOptions,
   }) : customizationText = customizationText ?? const [];
 
   static Taboo? fromSimplifiedMap(Map<String, dynamic> map) {
@@ -413,6 +511,10 @@ class Taboo {
       replacementBackText: map['taboo.replacement_back_text'],
       customizationText: (map['taboo.customization_text'] as String?)?.split(
         '\n',
+      ),
+      customizationChange: map['taboo.customization_change'],
+      customizationOptions: _parseCustomizationOptions(
+        map['taboo.customization_options'],
       ),
     );
   }

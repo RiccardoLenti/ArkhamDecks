@@ -714,6 +714,10 @@ class CardText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = card.taboo?.replacementText ?? card.text!;
+    final deck =
+        card.customizationOptions == null ? null : context.watch<Deck?>();
+
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -724,7 +728,12 @@ class CardText extends StatelessWidget {
               padding: const EdgeInsets.only(right: 4.0),
               child: TextWithIcons(
                 text: [
-                  card.taboo?.replacementText ?? card.text!,
+                  deck == null || deck.lookup(card, side: false).count == 0
+                      ? text
+                      : card.customizedText(
+                        text,
+                        deck.customizations(card.code),
+                      ),
                   if (card.victory != null) '<b>Victory ${card.victory}.</b>',
                 ].join('\n'),
               ),
