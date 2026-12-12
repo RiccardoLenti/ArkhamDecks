@@ -829,11 +829,11 @@ class Deck extends ChangeNotifier {
           .where((card) => card.exile)
           .toList();
 
-  Future<void> upgrade(int earned, {Map<String, int> exiled = const {}}) async {
+  Future<int> upgrade(int earned, {Map<String, int> exiled = const {}}) async {
     await storeCardsToDb();
     final db = await DatabaseHelper.instance.db;
 
-    await db.transaction((txn) async {
+    return db.transaction((txn) async {
       final nextId = await txn.insert('decks', {
         'name': name,
         'investigator_code': investigator.code,
@@ -872,6 +872,7 @@ class Deck extends ChangeNotifier {
         where: 'id = ?',
         whereArgs: [id],
       );
+      return nextId;
     });
   }
 

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck.dart';
+import 'package:arkham_decks/decks_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -344,6 +345,19 @@ void main() {
       (name: 'Magnifying Glass', level: 0, change: 1),
     ]);
     expect(history.first.xpAvailable, 5);
+  });
+
+  test('an upgrade returns the id the new version loads by', () async {
+    await db.update('decks', {'investigator_code': '01001'});
+    final first = rolandDeck(1);
+    await first.fetchCards();
+
+    final nextId = await first.upgrade(3);
+    final summary = (await fetchDecks(id: nextId)).single;
+
+    expect(summary.deck.id, nextId);
+    expect(summary.deck.previousDeck, 1);
+    expect(summary.xpAvailable, 3);
   });
 
   test('trauma is stored and carried over on upgrade', () async {

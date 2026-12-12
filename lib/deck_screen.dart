@@ -9,6 +9,7 @@ import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/deck_history_screen.dart';
 import 'package:arkham_decks/deck_choices.dart';
+import 'package:arkham_decks/decks_screen.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
 import 'package:arkham_decks/search_filters.dart';
@@ -25,6 +26,14 @@ class DeckScreen extends StatefulWidget {
   final Deck deck;
 
   const DeckScreen({super.key, required this.deck});
+
+  static MaterialPageRoute<Future<void>> route(Deck deck) => MaterialPageRoute(
+    builder:
+        (_) => ChangeNotifierProvider.value(
+          value: deck,
+          child: DeckScreen(deck: deck),
+        ),
+  );
 
   @override
   State<StatefulWidget> createState() => _DeckScreenState();
@@ -495,11 +504,20 @@ class _DeckScreenState extends State<DeckScreen> {
             : await _askExiled(context, deck);
     if (exiled == null) return;
 
-    await deck.upgrade(earned, exiled: exiled);
+    final nextId = await deck.upgrade(earned, exiled: exiled);
     _isDeckDeleted = true;
+    final next = (await fetchDecks(id: nextId)).first.deck;
 
     if (!context.mounted) return;
-    Navigator.pop(context);
+    final route = DeckScreen.route(next);
+    Navigator.pushReplacement(
+      context,
+      route,
+      result: route.popped.then((after) async {
+        await next.pendingWrite;
+        await after;
+      }),
+    );
   }
 
   Future<void> _showXpDialog(BuildContext context, Deck deck) async {
@@ -703,7 +721,11 @@ class _DeckScreenState extends State<DeckScreen> {
     String label, {
     int initial = 0,
   }) {
-    final controller = TextEditingController(text: '$initial');
+    final controller = TextEditingController(text: '$initial')
+      ..selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: '$initial'.length,
+      );
 
     return showDialog<int>(
       context: context,

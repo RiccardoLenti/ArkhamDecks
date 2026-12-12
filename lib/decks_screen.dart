@@ -13,7 +13,6 @@ import 'package:arkham_decks/settings.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
 class DeckSummary {
   final Deck deck;
@@ -192,56 +191,56 @@ class _DecksScreenState extends State<DecksScreen> {
       ),
     );
   }
+}
 
-  // instr on deck_requirements instead of parsing requiredCodes
-  Future<List<DeckSummary>> fetchDecks() async {
-    final db = await DatabaseHelper.instance.db;
+// instr on deck_requirements instead of parsing requiredCodes
+Future<List<DeckSummary>> fetchDecks({int? id}) async {
+  final db = await DatabaseHelper.instance.db;
 
-    final taboo = TabooClause.active();
-    final requirements = taboo.value(
-      'deck_requirements',
-      'investigator_resolved',
-      as: 'investigator_taboo',
-    );
-    final exceptional = taboo.value('exceptional', 'cards', as: 'card_taboo');
+  final taboo = TabooClause.active();
+  final requirements = taboo.value(
+    'deck_requirements',
+    'investigator_resolved',
+    as: 'investigator_taboo',
+  );
+  final exceptional = taboo.value('exceptional', 'cards', as: 'card_taboo');
 
-    final rows = await db.rawQuery(
-      '''SELECT decks.id, decks.name AS deck_name,
-      decks.selections AS selections, decks.previous_deck, decks.xp AS deck_xp,
-      decks.xp_adjustment,
-      decks.investigator_code, decks.alternate_front, decks.alternate_back,
-      decks.card_pool,
-      decks.physical_trauma,
-      decks.mental_trauma,
-      IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
-        - IFNULL(decks.xp_spent, 0) AS xp_available,
-      investigator.*,
-      ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},
-      $requirements AS investigator_deck_requirements,
-      IFNULL(SUM(deck_cards.count), 0) AS cards_count,
-      IFNULL(SUM(deck_cards.count *
-        (IFNULL(cards.xp, 0) * (CASE WHEN $exceptional = 1 THEN 2 ELSE 1 END)
-        + IFNULL(card_taboo.taboo_xp, 0))), 0) AS xp_count,
-      IFNULL(SUM(CASE WHEN cards.subtype_code IS NULL
-        AND instr($requirements, deck_cards.card_code) = 0
-        THEN deck_cards.count END), 0) AS non_extra_count
-      FROM decks
-      JOIN cards AS investigator
-        ON investigator.code = IFNULL(decks.alternate_front, decks.investigator_code)
-      JOIN card_simplified AS investigator_resolved
-        ON investigator_resolved.code = IFNULL(decks.alternate_back, decks.investigator_code)
-      ${taboo.join('investigator_resolved', as: 'investigator_taboo')}
-      LEFT JOIN deck_cards ON deck_cards.deck_id = decks.id AND deck_cards.side_deck = 0
-      LEFT JOIN card_simplified AS cards ON cards.code = deck_cards.card_code
-      ${taboo.join('cards', as: 'card_taboo')}
-      WHERE decks.next_deck IS NULL
-      GROUP BY decks.id
-      ORDER BY decks.id DESC''',
-      [...taboo.args, ...taboo.args],
-    );
+  final rows = await db.rawQuery(
+    '''SELECT decks.id, decks.name AS deck_name,
+    decks.selections AS selections, decks.previous_deck, decks.xp AS deck_xp,
+    decks.xp_adjustment,
+    decks.investigator_code, decks.alternate_front, decks.alternate_back,
+    decks.card_pool,
+    decks.physical_trauma,
+    decks.mental_trauma,
+    IFNULL(decks.xp, 0) + IFNULL(decks.xp_adjustment, 0)
+      - IFNULL(decks.xp_spent, 0) AS xp_available,
+    investigator.*,
+    ${taboo.resolve('deck_options', 'investigator_resolved', as: 'investigator_taboo', name: 'investigator_deck_options')},
+    $requirements AS investigator_deck_requirements,
+    IFNULL(SUM(deck_cards.count), 0) AS cards_count,
+    IFNULL(SUM(deck_cards.count *
+      (IFNULL(cards.xp, 0) * (CASE WHEN $exceptional = 1 THEN 2 ELSE 1 END)
+      + IFNULL(card_taboo.taboo_xp, 0))), 0) AS xp_count,
+    IFNULL(SUM(CASE WHEN cards.subtype_code IS NULL
+      AND instr($requirements, deck_cards.card_code) = 0
+      THEN deck_cards.count END), 0) AS non_extra_count
+    FROM decks
+    JOIN cards AS investigator
+      ON investigator.code = IFNULL(decks.alternate_front, decks.investigator_code)
+    JOIN card_simplified AS investigator_resolved
+      ON investigator_resolved.code = IFNULL(decks.alternate_back, decks.investigator_code)
+    ${taboo.join('investigator_resolved', as: 'investigator_taboo')}
+    LEFT JOIN deck_cards ON deck_cards.deck_id = decks.id AND deck_cards.side_deck = 0
+    LEFT JOIN card_simplified AS cards ON cards.code = deck_cards.card_code
+    ${taboo.join('cards', as: 'card_taboo')}
+    WHERE decks.next_deck IS NULL ${id == null ? '' : 'AND decks.id = ?'}
+    GROUP BY decks.id
+    ORDER BY decks.id DESC''',
+    [...taboo.args, ...taboo.args, if (id != null) id],
+  );
 
-    return rows.map((map) => DeckSummary.fromMap(map)).toList();
-  }
+  return rows.map((map) => DeckSummary.fromMap(map)).toList();
 }
 
 class _DeckTile extends StatelessWidget {
@@ -268,18 +267,10 @@ class _DeckTile extends StatelessWidget {
         ),
         child: InkWell(
           onTap: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder:
-                    (_) => ChangeNotifierProvider.value(
-                      value: deck,
-                      child: DeckScreen(deck: deck),
-                    ),
-              ),
-            );
+            final next = await Navigator.push(context, DeckScreen.route(deck));
 
             await deck.pendingWrite;
+            await next;
             onReturn();
           },
           child: Column(
