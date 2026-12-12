@@ -41,6 +41,10 @@ DB_PATH = "app.db"
 SCHEMA_PATH = "schema.sql"
 JSON_DIR = "json"
 PATCHES_PATH = "patches.json"
+CYCLE_NAMES = {
+    "investigator": "Investigator Decks",
+    "investigator_decks_ch2": "Investigator Decks (2026)",
+}
 
 if os.path.exists(DB_PATH):
     os.remove(DB_PATH)
@@ -153,7 +157,7 @@ if os.path.exists(cycles_path):
             cur.execute("""
                 INSERT INTO cycles (code, name)
                 VALUES (?, ?)
-            """, (cycle.get("code"), cycle.get("name")))
+            """, (cycle.get("code"), CYCLE_NAMES.get(cycle.get("code"), cycle.get("name"))))
 else:
     print("WARNING: cycles.json not found!")
 
