@@ -1,11 +1,14 @@
 import 'package:arkham_decks/arkham_card.dart';
 import 'package:arkham_decks/card_list_widget.dart';
 import 'package:arkham_decks/card_view.dart';
+import 'package:arkham_decks/cycles.dart';
 import 'package:arkham_decks/database.dart';
 import 'package:arkham_decks/deck.dart';
 import 'package:arkham_decks/deck_choices.dart';
 import 'package:arkham_decks/factions.dart';
 import 'package:arkham_decks/icon_manager.dart';
+import 'package:arkham_decks/search_filters.dart';
+import 'package:arkham_decks/search_filters_widgets.dart';
 import 'package:arkham_decks/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -42,7 +45,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
   late Map<String, String> _selections;
   late Future<_SetupCards> _cards;
   late final Future<SimplifiedCard?> _parallel = _loadParallel();
-  String _cardPool = 'Legacy';
+  String? _cardPool;
   String? _openChoice;
   String? _nameError;
   String _front = 'Standard';
@@ -177,7 +180,7 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
         replacementSignatures: _replacements,
         alternateFront: _front == 'Parallel' ? parallel?.code : null,
         alternateBack: _back == 'Parallel' ? parallel?.code : null,
-        cardPool: _cardPool == 'Current' ? Deck.currentPool : null,
+        cardPool: _cardPool,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -290,6 +293,24 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
     );
   }
 
+  Future<void> _editCustomPool() async {
+    final packs = PackFilter();
+    if (_cardPool != null && _cardPool != Deck.currentPool) {
+      packs.setPacks(_cardPool!.split(',').map(Pack.fromCode).toList());
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CyclesSelectorScreen(filter: packs, title: 'Card pool'),
+      ),
+    );
+    final codes = packs.packCodes;
+    packs.dispose();
+    if (!mounted) return;
+    setState(() => _cardPool = codes.isEmpty ? null : codes.join(','));
+  }
+
   Widget _investigatorPreview(ArkhamCard card) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
@@ -381,21 +402,37 @@ class _NewDeckSetupScreenState extends State<NewDeckSetupScreen> {
           _settingRow(
             icon: 'deck',
             title: 'Card pool',
-            value: _cardPool,
+            value: switch (_cardPool) {
+              null => 'Legacy',
+              Deck.currentPool => 'Current',
+              final packs => '${packs.split(',').length} packs',
+            },
             controls: Row(
+              spacing: 7,
               children: [
-                for (final option in ['Legacy', 'Current']) ...[
+                for (final (label, pool) in [
+                  ('Legacy', null),
+                  ('Current', Deck.currentPool),
+                ])
                   Expanded(
                     child: _selectionButton(
-                      label: option,
-                      selected: _cardPool == option,
-                      onTap: () => setState(() => _cardPool = option),
+                      label: label,
+                      selected: _cardPool == pool,
+                      onTap: () => setState(() => _cardPool = pool),
                       expand: true,
                       compact: true,
                     ),
                   ),
-                  if (option == 'Legacy') const SizedBox(width: 7),
-                ],
+                Expanded(
+                  child: _selectionButton(
+                    label: 'Custom',
+                    selected:
+                        _cardPool != null && _cardPool != Deck.currentPool,
+                    onTap: _editCustomPool,
+                    expand: true,
+                    compact: true,
+                  ),
+                ),
               ],
             ),
           ),
